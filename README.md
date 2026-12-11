@@ -20,7 +20,8 @@ setups/L4/                gotm.yaml, forcing, relax_*.dat, obs_*.dat, fabm_<vari
 parsac/                   calibrate.py, screen.py, spinup.py, gotm_spinup.sh, variants.py, catalogue.py, targets.py,
                           lnl.py, de_resume.py; parameters_v1.csv; CALIBRATION_GUIDE.md, SCREENING_GUIDE.md (Lake Erie)
 tools/                    make_l4_setup.py, make_l4_yaml.py, make_obs_l4.py, make_parameters_v1.py, apply_param_csv.py,
-                          class_spread.py, plot_run.py, pack_variant.sh
+                          class_spread.py, plot_run.py, parsac_best_to_csv.py, pack_variant.sh
+                          bloom_lab/ (0-D bloom fits: make_forcing.py, box.py, fit.py)
 slurm/                    env_scylla.sh, build.sbatch, spinup.sbatch, screen.sbatch, calibrate_mpi.sbatch
 ```
 
@@ -32,8 +33,9 @@ conda env create -f environment.yml        # then mpi4py against Scylla's MPI, s
 bash build.sh                              # bin/gotm
 python tools/make_l4_setup.py              # setups/L4: forcing, gotm.yaml (schema 7), relaxation files
 python tools/make_l4_yaml.py               # setups/L4/fabm_v1.yaml (2025 yaml for the current code)
-python tools/make_obs_l4.py                # setups/L4/obs_*.dat
-python tools/make_parameters_v1.py         # parsac/parameters_v1.csv (51 screen candidates)
+python tools/make_obs_l4.py                # setups/L4/obs_*.dat (nutrients, chl, microscopy, zooplankton)
+python tools/make_obs_afc.py               # flow cytometry from data/raw/L4_AFC -> obs_p5, obs_z1, obs_b1
+python tools/make_parameters_v2.py         # parsac/parameters_v2.csv (65 screen candidates, base v4)
 python parsac/spinup.py --variant v1 --cold --cycles 15 --save     # setups/L4/restart_v1.ncr (cycles of 2011)
 python parsac/calibrate.py --variant v1 --test                     # one 8-year evaluation at the prior means
 sbatch --export=ALL,VARIANT=v1 slurm/screen.sbatch                 # Morris screen -> results/screen_v1/selected.txt
@@ -70,14 +72,14 @@ the shell scripts need their execute bit (`chmod +x parsac/*.sh tools/*.sh build
 **Targets** (`tools/make_obs_l4.py`, `parsac/targets.py`):
 - All at 10 m (the L4 sampling depth), read at the model layer whose centre is nearest 10 m (layer 28 of 50).
   The 2025 targets used layer `[:,-10]`, centred at ~2.1 m with this grid.
-- Bacteria: the 2025 file was LNA + HNAN (nanoflagellates) instead of LNA + HNA; rebuilt (~3x larger).
-- HNAN (Z1): converted in 2025 with ESD 0.5 um (bacterial size), giving ~0.01 mg C m-3; now ESD 3 um (x216).
-  **Check the ESD** against the flow-cytometry metadata. The 2025 file also stored HNAN rounded to 0.01 mg C m-3,
-  so after the rescaling Z1 obs take only a few discrete values (steps of ~2.2): **rebuild Z1 (and ideally all
-  flow-cytometry targets) from the raw AFC files** (2024-ARF/data/L4_AFC) before calibrating against it.
+- Flow cytometry rebuilt from the raw files (see below): the 2025 bacteria file was LNA + HNAN instead of LNA + HNA
+  (~3x too low), HNAN was converted at 0.5 um ESD and rounded to 0.01 mg C m-3.
 - Z2 (heterotrophic dinoflagellates) was compared with heterotrophic *flagellates*; now dino_heterotroph.
 - Mesozooplankton (mid-size metazoa, WP2 0-50 m) against the column mean of Z4.
-- Microscopy groups as in 2025: P11 diat_winter_phototroph, P12 diat_summer_phototroph, P41 dino_phototroph;
+- Diatoms: total diatoms against P11 + P12 (`obs_diat.dat`). The 2025 winter/summer split puts 85 % of diatom
+  carbon, spring blooms included, in diat_summer_phototroph and 6 % in diat_winter_phototroph (optional group
+  `diatsplit`).
+- Microscopy groups otherwise as in 2025: P41 dino_phototroph;
   P5 Synechococcus (flow cytometry); Z3 heterotrophic ciliates. Not represented by any model group:
   phototrophic flagellates (largest microscopy group), pico/nano-eukaryotes, coccolithophores, cryptophytes,
   Phaeocystis, mixotrophic ciliates.
@@ -92,6 +94,101 @@ Figure: `results/figures/v1_prior_L4.png` (`python tools/plot_run.py work/v1/L4`
 `results/spinup_v1/drift_L4.csv`. This comes from the 2025 parameter set on the current code (it does not depend on the relaxation). A screen run on
 this state can only see what moves these groups off their floors; look at the community first (virtual lab /
 hand-tuning of growth and grazing), then screen.
+
+## The 2025 calibration best set (`v1_2025best`)
+
+`tools/parsac_best_to_csv.py optimize_gotm_L4_v4.results.db params/L4_v4_2025best.csv --top 200` (run locally: the
+database is 1.2 GB; 884,375 runs, 818 generations, best lnl -72746 on the 2025 targets) ->
+`tools/apply_param_csv.py v1 params/L4_v4_2025best.csv 2025best`. 85 values applied; 23 not (P* beta and Z* OptCR_p*,
+not read with swCI 0, so 36 of the 2025 free dimensions had no effect). Total lnl -1162 vs -1335 for v1 (old diatom
+targets): Z4, chl and Si much better, P11 blooms each spring; P41, Z1, Z2 still at background, P12 ~10x too high.
+Figure `results/figures/v1_2025best_L4.png`.
+
+## 0-D bloom lab (`tools/bloom_lab/`, 2026-12-11)
+
+Per-group growth tests on the L4 blooms identified in 2025 (`data/2025/may_peaks.json`, `summer_peaks.json`), with
+pyfabm built from this repository (`bash build.sh pyfabm`):
+- `make_forcing.py --variant V`: one 1-D run 2002-01-08 to 2019-12-31 -> hourly 10 m T/S, PAR at 10 m and averaged
+  over the mixed layer (0.2 C criterion), mixed-layer depth (`results/bloom_lab/forcing_V.csv`; MLD ~50 m Jan-Mar).
+- `box.py`: 0-D box = nutrients, O2, carbonate, DOM/POM and one DRAMA group with the variant's parameters; PAR
+  (mixed-layer mean) fed directly; nutrients relaxed (1 d) to the observed 10 m values; one extra linear loss (d-1)
+  for the grazing, mixing and sinking the box lacks.
+- `fit.py --group G`: least squares (log10 C) of Um, alpha, Topt and the loss over all windows of the group
+  (P11: 10 spring diatom blooms, P12: 5 summer diatom blooms, P41: 9 phototrophic dinoflagellate blooms,
+  2002-2019; P11 and P12 against total diatoms, P41 against dino_phototroph). Output `results/bloom_lab/fit_G_*.{json,png}`.
+
+Results (cost = sum of squared log10 residuals; variant values with only the loss refitted):
+| group | windows/obs | v1_2025best values | free fit | note |
+|---|---|---|---|---|
+| P11 | 10 / 76 | 17.0 (loss 0.73 d-1) | 13.2 | 2025 values reproduce the spring blooms; Um-loss r 0.81, alpha-loss 0.92 |
+| P12 | 5 / 30 | 7.2 (loss 0.33) | 2.9 | Topt-loss r -0.95: not separated |
+| P41 | 9 / 64 | 63.3 (cannot grow) | 33-35 | 2025 alpha 8.6e-8 rejected; any alpha ~1e-6-1e-4 grows; fits at bounds, several optima |
+
+The blooms constrain net growth well and the individual parameters poorly. Use the fits as prior ranges, not values.
+
+1-D tests of what the 0-D results suggest (2011-2018, current targets; total lnl):
+- `v1_2025best` -1008. Diatoms (P11 + P12) 30.7 mg C m-3 median at 10 m (obs 3.6), P41 0.06 (obs 0.4).
+- `v2` = + P41 Um/alpha/Topt back to the 2025 prior (`params/v2_P41prior.csv`): -1451. P41 takes over (median 66).
+- `v3` = v2 + 2025-prior capture rates of P41 by Z2 and Z4 (`params/v3_P41grazing.csv`): -1009. P41 back to 0.014.
+The 2025 calibration cut P41 growth (alpha x0.006) and P41 grazing (Z4 x0.005, Z2 x0.04) at the same time; P41 is
+on a knife edge between runaway and exclusion, and diatoms are ~8x too high with the 2025 grazing. The 0-D fits say
+the groups' growth is consistent with the blooms given net losses of ~0.1-0.7 d-1; the 1-D problem is the loss side
+(grazing), so the next calibration should free the zooplankton capture rates with the phytoplankton growth
+parameters held to the 0-D ranges.
+
+## Flow cytometry from the raw files and the P5 fit (2026-12-11)
+
+`tools/make_obs_afc.py` reads the raw L4 AFC files (`data/raw/L4_AFC/`, copies of 2024-ARF/data/L4_AFC: three csv
+layouts 2007-2015, xlsx 2016-2023) -> `data/afc_L4.csv` (2,753 samples, all depths, cells/mL, SD, carbon) and the
+10 m targets `obs_p5.dat` (SYN), `obs_z1.dat` (HNAN), `obs_b1.dat` (HNA + LNA), plus `obs_afc_<group>.dat` for PEUK,
+NEUK, CRYPTO, COCCO, PCYSTIS, DINO (no model group yet). Phytoplankton ESD = the L4 size-fractionation medians
+(`L4_Medians_Summy_WCO_Data_Paper.xlsx`, as in 2025: SYN and PEUK carbon identical to the 2025 files); HNAN 3 um
+assumed (no L4 measurement), bacteria 0.5 um. Full precision (HNAN: 634 distinct values at 10 m vs 10 in 2025).
+Run after `make_obs_l4.py`, which no longer writes these three files.
+
+Z1 target: log scale with a fitted scale factor bounded to 0.2-5 (the carbon range of 2-5 um cells), i.e. timing and
+seasonal shape. Unbounded, a Z1 flat at its floor scored as well as any (+292 for every variant).
+
+P5 in the bloom lab (`fit.py --group P5`): one window per year 2009-2019 from the spring Synechococcus minimum
+(April-July) to the summer/autumn maximum + 14 d (11 windows, 169 samples). The 2025 best set (Topt 12.8) grows in
+early summer and crashes every July, when 10 m temperature passes its optimum (cost 373). Fits: Topt 26.0,
+Um 1.50, alpha 1.16e-6, loss 0.11 d-1 (cost 31.9); Topt 16.1, Um 1.30 (cost 33.7): Topt and loss are not separated
+(r -0.97), the data say "Topt above the L4 summer maximum". `results/bloom_lab/fit_P5_PARml.png`.
+
+`v4` = v1_2025best + the P5 fit (`params/v4_P5fit.csv`): total lnl -740 vs -829 (current targets; P5 -313 -> -250,
+Z3 -84 -> -51). P5 now peaks in late summer in 1-D, but falls to ~0.06 mg C m-3 from October to June (obs ~3-4).
+The 2025 calibration raised Z3's capture of P5 x48 (0.0011 -> 0.053): ciliate grazing is the first suspect.
+Figure `results/figures/v4_L4.png`.
+
+Current targets, total lnl: v1 -1068, v1_2025best -829, v3 -829, v4 -740.
+
+## First Morris screen (base v4, catalogue v2; 2026-12-11)
+
+`tools/make_parameters_v2.py` -> `parsac/parameters_v2.csv`, 65 candidates (default catalogue from now on):
+- P11, P12, P41, P5: Um, alpha, Topt, ChlCm, Kt (factor on all nutrient half-saturations), Dtho. Ranges from the
+  0-D bloom fits; alpha 1e-6 to 5e-5 (excludes the 2025 P41 value 8.6e-8), P5 Topt 16-30 C.
+- Z1-Z4: each prey capture rate separately (`Z3_CRi_P5`, `Z4_CRi_P41`, ...), bounds spanning the 2025 prior and
+  the 2025 best value with /3 and x3 margins; Um, Topt, AEm factor, CRi_cann, Dtho; Z4 Minprey.
+- B1 sum.
+Targets: default groups (base, phyto, zoo, bact): 13 targets. 66 x 10 = 660 runs of 2011-2018 from `restart_v4.ncr`.
+
+Local test of the pipeline (3 parameters, R = 1, 4 runs, 9.4 min on 2 workers: ~4.7 min per run): no failures,
+summary/selected/screen.png and `tools/class_spread.py` work. P41_alpha had by far the largest effect on the total;
+Z3_CRi_P5 moved P5, Z4, nutrients and Z1.
+
+On Scylla (repository at /work/rict/l4-e1-parsac; copy this folder without work/, build/, bin/):
+```bash
+cd /work/rict/l4-e1-parsac
+bash init_repo.sh                     # git + GOTM submodule (e13cbac5)
+source slurm/env_scylla.sh            # modules + conda env lake_erie_parsac (same packages; CONDA_ENV=... to change)
+bash build.sh                         # bin/gotm (or sbatch slurm/build.sbatch)
+sbatch --time=00:40:00 --export=ALL,VARIANT=v4,PARAMS=parsac/screen_test_params.txt,R=1 slurm/screen.sbatch
+#   check results/screen_v4/summary.csv, then:  rm -r results/screen_v4 results/screen_v4.results.db
+sbatch --export=ALL,VARIANT=v4 slurm/screen.sbatch            # the screen: 660 runs on one 64-core node
+python tools/class_spread.py results/screen_v4                # -> CLASS_SPREAD in parsac/targets.py
+```
+Then bring back `results/screen_v4/` (summary.csv, mu_star.csv, selected.txt, screen.png, design.json) and the
+database `results/screen_v4.results.db` for the analysis.
 
 ## Not ported yet (in lake-erie-parsac)
 

@@ -9,9 +9,10 @@ whose centre is nearest 10 m below the surface (AT10; the grid moves with the el
 
 Groups (switch sets on/off, --targets):
   base : total chl, nutrients (relaxed to the monthly climatology, tau 90 d: partly circular), mesozooplankton
-  phyto: carbon of P11 winter diatoms, P12 summer diatoms, P41 phototrophic dinoflagellates (microscopy),
-         P5 Synechococcus (flow cytometry); total protist C (protCTot = c + metabolic pools)
-  zoo  : Z1 heterotrophic nanoflagellates (flow cytometry), Z2 heterotrophic dinoflagellates, Z3 heterotrophic
+  phyto: carbon of all diatoms (P11 + P12) and P41 phototrophic dinoflagellates (microscopy), P5 Synechococcus
+         (flow cytometry); total protist C (protCTot = c + metabolic pools)
+  diatsplit: (optional) P11 and P12 against the 2025 winter/summer split files (85 % of diatom C is "summer")
+  zoo  : Z1 heterotrophic nanoflagellates (flow cytometry; scale factor fitted: cell size not known), Z2 heterotrophic dinoflagellates, Z3 heterotrophic
          ciliates (microscopy)
   bact : B1 (flow cytometry LNA + HNA)
   carb : surface DIC and pH, 2008-2014 (optional; TA is relaxed to a constant)
@@ -39,11 +40,15 @@ TARGETS = [
     ("obs_nh4.dat", AT10("N4_n"), dict(logscale=True, minimum=0.05), "base"),
     ("obs_si.dat", AT10("N5_s"), dict(logscale=True, minimum=0.1), "base"),
     ("obs_z4.dat", COLMEAN("Z4_ZooCtot"), dict(logscale=True, minimum=0.1), "base"),
-    ("obs_p11.dat", AT10("P11_protCTot"), dict(logscale=True, minimum=0.1), "phyto"),
-    ("obs_p12.dat", AT10("P12_protCTot"), dict(logscale=True, minimum=0.1), "phyto"),
+    ("obs_diat.dat", AT10("P11_protCTot+P12_protCTot"), dict(logscale=True, minimum=0.1), "phyto"),
+    ("obs_p11.dat", AT10("P11_protCTot"), dict(logscale=True, minimum=0.1), "diatsplit"),
+    ("obs_p12.dat", AT10("P12_protCTot"), dict(logscale=True, minimum=0.1), "diatsplit"),
     ("obs_p41.dat", AT10("P41_protCTot"), dict(logscale=True, minimum=0.1), "phyto"),
     ("obs_p5.dat", AT10("P5_protCTot"), dict(logscale=True, minimum=0.1), "phyto"),
-    ("obs_z1.dat", AT10("Z1_ZooCtot"), dict(logscale=True, minimum=0.1), "zoo"),
+    # HNAN carbon depends on an assumed cell size (3 um, tools/make_obs_afc.py): fitted scale factor, bounded to the
+    # carbon range of 2-5 um cells (0.3-4.6x; 0.2-5). Unbounded, a Z1 flat at its floor scored as well as any.
+    ("obs_z1.dat", AT10("Z1_ZooCtot"), dict(logscale=True, minimum=0.1, estimate_scale_factor=True,
+                                            min_scale_factor=0.2, max_scale_factor=5.0), "zoo"),
     ("obs_z2.dat", AT10("Z2_ZooCtot"), dict(logscale=True, minimum=0.1), "zoo"),
     ("obs_z3.dat", AT10("Z3_ZooCtot"), dict(logscale=True, minimum=0.1), "zoo"),
     ("obs_b1.dat", AT10("B1_c"), dict(logscale=True, minimum=1.0), "bact"),
@@ -67,7 +72,7 @@ def select(groups=DEFAULT_GROUPS, **_):
 CLASS = {
     "obs_chl.dat": "chl",
     "obs_no3.dat": "nutrients", "obs_po4.dat": "nutrients", "obs_nh4.dat": "nutrients", "obs_si.dat": "nutrients",
-    "obs_p11.dat": "phyto", "obs_p12.dat": "phyto", "obs_p41.dat": "phyto", "obs_p5.dat": "phyto",
+    "obs_diat.dat": "phyto", "obs_p11.dat": "phyto", "obs_p12.dat": "phyto", "obs_p41.dat": "phyto", "obs_p5.dat": "phyto",
     "obs_z1.dat": "zoo", "obs_z2.dat": "zoo", "obs_z3.dat": "zoo", "obs_z4.dat": "zoo",
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
 }

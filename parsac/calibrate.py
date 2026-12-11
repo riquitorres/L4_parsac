@@ -249,7 +249,7 @@ def common_args(a, default_params="A"):
     a.add_argument("--variant", required=True, help="fabm_<variant>.yaml in setups/<ST>/: " + ", ".join(V.variants()))
     a.add_argument("--params", default=default_params,
                    help="A | AB | ABC | names file | name1,name2 (catalogue rows)")
-    a.add_argument("--catalogue", default="parameters_v1.csv",
+    a.add_argument("--catalogue", default="parameters_v2.csv",
                    help="parameter catalogue in parsac/")
     a.add_argument("--targets", default=ALL_GROUPS, help=f"target groups (default {ALL_GROUPS}; also: carb)")
     a.add_argument("--cdom", default="none", help=argparse.SUPPRESS)               # Lake Erie only

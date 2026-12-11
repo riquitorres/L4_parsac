@@ -48,7 +48,7 @@ W=$((NT - 1))                                     # one core for task 0 (calibra
 SPINUP=${SPINUP:-1}
 PARAMS=${PARAMS:-results/screen_v1/selected.txt}
 RUN=${VARIANT:?set VARIANT}${TAG:+_$TAG}               # database/marker name: calibrate_<variant>[_<tag>]
-CATALOGUE=${CATALOGUE:-parameters_v1.csv}
+CATALOGUE=${CATALOGUE:-parameters_v2.csv}
 PAUSED=results/calibrate_${RUN}.paused
 FINISHED=results/calibrate_${RUN}.finished
 rm -f "$PAUSED" "$FINISHED"

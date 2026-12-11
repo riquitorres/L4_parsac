@@ -9,7 +9,7 @@
   - relaxation (fabm input in gotm.yaml), as in Lake Erie: a closed column loses nitrate and alkalinity (v1 cold
     spin-up without relaxation, 15 cycles of 2011: TA 2286 -> 1963 at -22 per cycle, nitrate annual mean
     5.3 -> 0.3 mmol m-3, only P12 left). N1/p, N3/n, N4/n, N5/s relaxed (tau 90 d) to the monthly median
-    climatology of the column-mean L4 samples 2000-2024 (relax_*.dat, uniform profiles at mid-month 2002-2020); O3/TA to a
+    climatology of the column-mean L4 samples 2000-2024 (relax_*.dat, uniform profiles at mid-month 2001-2021); O3/TA to a
     constant 2330 (median L4 TA 2008-2014, umol/kg as in the model). The nutrient targets are then partly
     circular (low class weight, as in Lake Erie).
   - fabm.yaml: not here (variants: tools/make_l4_yaml.py -> setups/L4/fabm_v1.yaml)
@@ -61,7 +61,7 @@ def gotm_v7(src_yaml, dst_yaml):
                    stdout=subprocess.DEVNULL)
 
 
-def write_relax(obs, out, years=range(2002, 2021)):
+def write_relax(obs, out, years=range(2001, 2022)):
     """Monthly median of the column-mean profiles in a 2025 obs file (date time depth value sd) at mid-month, as GOTM
     profile records (uniform over the column: 2 levels, 0 and -500 m; same layout as the Lake Erie relax files)."""
     import pandas as pd

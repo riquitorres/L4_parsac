@@ -47,7 +47,11 @@ def lnl(rundir, ncfile, groups=T.DEFAULT_GROUPS, use_clim_srp=False, cdom="none"
         m = np.log10(np.maximum(np.interp(T_, t, y), mn)); o = np.log10(np.maximum(V, mn))
         if kw.get("estimate_scale_factor"):
             w = 1.0 / (S ** 2) if np.isfinite(S).all() else np.ones(len(o))
-            m = m + (o - m).dot(w) / w.sum()
+            ls = (o - m).dot(w) / w.sum()            # log10 of the scale factor, clipped as in parsac
+            lo, hi = kw.get("min_scale_factor"), kw.get("max_scale_factor")
+            ls = max(ls, np.log10(lo)) if lo else ls
+            ls = min(ls, np.log10(hi)) if hi else ls
+            m = m + ls
         d2 = (m - o) ** 2
         sd = S if np.isfinite(S).all() else np.sqrt(d2.sum() / (len(d2) - 1))
         out[obs] = float((-np.log(sd) - d2 / (2 * sd * sd)).sum())

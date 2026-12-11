@@ -23,7 +23,7 @@ from pathlib import Path
 import yaml
 
 HERE = Path(__file__).resolve().parent
-CSV = HERE / "parameters_v1.csv"
+CSV = HERE / "parameters_v2.csv"
 
 
 class Par:

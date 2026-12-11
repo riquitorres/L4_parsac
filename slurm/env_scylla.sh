@@ -12,7 +12,8 @@
 # source ~/miniforge3/etc/profile.d/conda.sh
 source /scyllapfs/sw/miniforge3/etc/profile.d/conda.sh
 
-conda activate l4_parsac
+# same packages as the Lake Erie environment (environment.yml): reuse it unless CONDA_ENV is set
+conda activate "${CONDA_ENV:-lake_erie_parsac}"
 export OMP_NUM_THREADS=1
 # Intel MPI network: parsac imports mpi4py, which starts MPI even for single-node tools (monitor.py, screen.py,
 # --test). On login nodes the default InfiniBand provider (psm3) is not permitted and MPI aborts, so use TCP;
