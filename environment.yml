@@ -1,0 +1,19 @@
+name: l4_parsac
+channels:
+  - conda-forge
+dependencies:
+  - python>=3.10
+  - pip
+  - numpy
+  - scipy
+  - pandas
+  - pyyaml
+  - matplotlib
+  - netcdf4
+  - tqdm
+  - salib
+  - pip:
+    # mpi4py is NOT installed from conda-forge (that brings its own MPICH, which cannot start workers on other
+    # Scylla nodes). Build it against Scylla's MPI after creating the env, with the modules loaded:
+    #   source slurm/env_scylla.sh && MPICC=$(which mpicc) pip install --no-binary=mpi4py --no-cache-dir mpi4py
+    - git+https://github.com/BoldingBruggeman/parsac.git   # 2026 development version (parsac.job.gotm, parsac.optimize)

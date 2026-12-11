@@ -1,0 +1,138 @@
+#!/bin/bash --login
+#SBATCH --job-name=parsac_mpi
+#SBATCH --partition=cpu
+#SBATCH --nodes=8
+#SBATCH --ntasks-per-node=64
+#SBATCH --cpus-per-task=1
+#SBATCH --exclusive
+#SBATCH --hint=nomultithread
+#SBATCH --time=24:00:00
+
+# parsac differential evolution across several nodes (mpi4py.futures). One task per core; task 0 runs
+# calibrate.py and differential evolution, the others run GOTM station jobs (parsac submits one job per
+# station, so one parameter set = 4 jobs of SPINUP cycles each).
+#
+# Repository on Scylla: /work/rict/l4-e1-parsac (submit from its root). After the Morris screen:
+#   test first:  sbatch --nodes=2 --time=01:00:00 --export=ALL,VARIANT=v1,PARAMS=results/screen_v1/selected.txt,MAXGEN=2 slurm/calibrate_mpi.sbatch
+#   sbatch --export=ALL,VARIANT=v1,PARAMS=results/screen_v1/selected.txt slurm/calibrate_mpi.sbatch
+#   continue a finished run (checkpoint in results/): add MAXGEN=<total>,EXTRA="--reopen --strategy best" (needs CHUNK)
+#   warm start from an earlier run: EXTRA="--init-from results/calibrate_<run>.results.db --init-frac 0.5"
+#
+# LAUNCH=mpirun (default) is the pattern that worked on Scylla (submit_parsac_L4_v4.sh): one process started with
+#   mpirun, which spawns the workers (MPI_Comm_spawn, I_MPI_SPAWN=on).
+# LAUNCH=srun starts all tasks at once with "python -m mpi4py.futures": rank 0 runs the script, the rest serve as
+#   workers. Needs mpi4py built against Scylla's MPI with Slurm PMI support; try it on 2 nodes first.
+#
+# Cost (L4, SPINUP 1 = one 8-year run, ~3.5 min per set here; ~25 parameters after the screen): 8 nodes = 511
+#   workers; POPFACTOR 10 = 250 sets = 1 round per generation, ~4 min; 80 generations ~5-6 h. (Lake Erie, for
+#   comparison: 39 parameters x 4 stations x 2 cycles of one year, 80 generations ~3-5 h.)
+#
+# Chunks (CHUNK=<minutes>): the job stops before a generation that would end later than CHUNK minutes after its
+# start, saves the DE state (results/calibrate_<variant>.de.npz) and submits the next chunk, which resumes exactly
+# where it stopped (no re-evaluation). Each chunk costs ~1-3 min of start-up (worker spawn, median run). Give the
+# job time accordingly; the resubmission uses the same --time (JOB_TIME) and node count:
+#   sbatch --time=00:30:00 --export=ALL,VARIANT=v1,PARAMS=results/screen_v1/selected.txt,CHUNK=25,JOB_TIME=00:30:00 slurm/calibrate_mpi.sbatch
+# EXTRA must not contain commas (it travels in --export). FRESH=1 deletes the old state and database at the first chunk. MAX_CHUNKS (default 40) stops runaway chains.
+# To stop a chain: scancel the pending job; to continue later, submit again with the same settings (no FRESH).
+#
+# GOTM_EXE, SPINUP_N and SPINUP_RESTART are exported HERE: calibrate.py also sets them, but only in its own
+# process, and workers on other nodes would not see them.
+
+set -euo pipefail
+cd "${SLURM_SUBMIT_DIR:-.}"
+source slurm/env_scylla.sh
+ulimit -s unlimited
+
+NT=$((SLURM_NNODES * SLURM_NTASKS_PER_NODE))
+W=$((NT - 1))                                     # one core for task 0 (calibrate.py)
+SPINUP=${SPINUP:-1}
+PARAMS=${PARAMS:-results/screen_v1/selected.txt}
+RUN=${VARIANT:?set VARIANT}${TAG:+_$TAG}               # database/marker name: calibrate_<variant>[_<tag>]
+CATALOGUE=${CATALOGUE:-parameters_v1.csv}
+PAUSED=results/calibrate_${RUN}.paused
+FINISHED=results/calibrate_${RUN}.finished
+rm -f "$PAUSED" "$FINISHED"
+
+export MPI4PY_FUTURES_MAX_WORKERS=$W               # parsac's switch to distributed mode
+export I_MPI_SPAWN=on
+export GOTM_EXE="$PWD/bin/gotm"
+export SPINUP_N=$SPINUP
+export SPINUP_RESTART=restart_init.ncr
+export OMP_NUM_THREADS=1
+# Worker run folders (2026-12-06). parsac makes one temporary folder per worker and station with tempfile.mkdtemp
+# and deletes it only when the worker's Python exits cleanly (atexit). Every chunk here ends with os._exit or a
+# killed MPI (watchdog below), so the folders were never removed. With no usable TMPDIR on the compute nodes,
+# tempfile fell back to the working directory: >6000 parsac_* folders piled up in the repository root on
+# /scyllapfs until writes failed with "No space left on device" (v29 chunks 7-9: 16 % of the standard and 35 % of
+# the P4mixo runs). Now each job gets its own folder under work/tmp (or PARSAC_TMP), removed when the job ends;
+# folders of jobs that are no longer in the queue (killed at the time limit) are removed at the next start.
+TMPROOT=${PARSAC_TMP:-$PWD/work/tmp}
+mkdir -p "$TMPROOT"
+for d in "$TMPROOT"/job*; do
+  [ -d "$d" ] || continue
+  [ -n "$(squeue -h -j "${d##*/job}" 2>/dev/null)" ] || rm -rf "$d"
+done
+export TMPDIR="$TMPROOT/job${SLURM_JOB_ID:-$$}"
+mkdir -p "$TMPDIR"
+trap 'rm -rf "$TMPDIR"' EXIT
+n_old=$(find . -maxdepth 1 -name 'parsac_*' -type d 2>/dev/null | wc -l)
+[ "$n_old" -gt 0 ] && echo "WARNING: $n_old parsac_* folders left in $PWD by earlier runs (safe to delete when no job runs)"
+# Fabric for the MPI traffic (parameter sets and results: small). Intel MPI's default mlx/UCX provider failed
+# when spawning workers on other nodes (job 15799: "UCX ERROR ... no remote ep address", segfault of rank 0), so
+# use TCP unless told otherwise. Override, e.g. FI_PROVIDER=verbs or mlx; I_MPI_DEBUG=5 prints what MPI picked.
+export I_MPI_FABRICS=${I_MPI_FABRICS:-shm:ofi}
+export FI_PROVIDER=${FI_PROVIDER:-tcp}
+# use the libfabric that ships with Intel MPI, not one from the conda env (job of 2026-12-03: libfabric 2.7.0, psm3)
+export I_MPI_OFI_LIBRARY_INTERNAL=${I_MPI_OFI_LIBRARY_INTERNAL:-1}
+# one worker per physical core: Intel MPI's default pinning put two workers on each of 32 cores (hyperthread
+# pairs 0/64, 1/65, ...) and left the other 32 cores idle (test job of 2026-12-03)
+export I_MPI_PIN_PROCESSOR_LIST=${I_MPI_PIN_PROCESSOR_LIST:-allcores}
+echo "FI_PROVIDER=$FI_PROVIDER I_MPI_FABRICS=$I_MPI_FABRICS I_MPI_OFI_LIBRARY_INTERNAL=$I_MPI_OFI_LIBRARY_INTERNAL"
+[ -x "$GOTM_EXE" ] || { echo "no GOTM executable at $GOTM_EXE: run build.sh first" >&2; exit 1; }
+
+ARGS=(parsac/calibrate.py --variant "${VARIANT:?set VARIANT}" --params "$PARAMS"
+      --workers "$W" --maxgen "${MAXGEN:-80}" --popfactor "${POPFACTOR:-9.8}" --spinup "$SPINUP"
+      --catalogue "$CATALOGUE" ${TAG:+--tag "$TAG"} ${EXTRA:-})
+# Which MPI is in use: mpirun (first on PATH: the conda env comes after the modules, so a conda MPI wins) and the
+# library mpi4py is linked to must be the same MPI, or the worker spawn fails.
+echo "mpirun: $(command -v mpirun) | srun: $(command -v srun)"
+python -c "import mpi4py; from mpi4py import MPI; print('mpi4py', mpi4py.__version__, mpi4py.get_config()); print(MPI.Get_library_version().splitlines()[0])" || true
+echo "$(date) ${LAUNCH:-mpirun}: $SLURM_NNODES nodes, $W workers; ${ARGS[*]}"
+
+N=${CHUNK_N:-0}
+if [ -n "${CHUNK:-}" ]; then
+  ARGS+=(--chunk "$CHUNK")
+  [ "$N" = 0 ] && [ "${FRESH:-0}" = 1 ] && ARGS+=(--fresh)
+  echo "chunk $N, budget $CHUNK min"
+fi
+
+rc=0
+case "${LAUNCH:-mpirun}" in
+  mpirun) mpirun -n 1 python "${ARGS[@]}" & ;;
+  srun)   srun -n "$NT" --cpu-bind=cores python -m mpi4py.futures "${ARGS[@]}" & ;;
+  *) echo "LAUNCH must be mpirun or srun" >&2; exit 1 ;;
+esac
+pid=$!
+# Watchdog: once calibrate.py has written its .paused or .finished marker, the results are safe; MPI can still
+# wait for spawned workers that never return (job 15819), so stop it after a short grace period.
+while kill -0 "$pid" 2>/dev/null; do
+  if [ -f "$PAUSED" ] || [ -f "$FINISHED" ]; then
+    for _ in $(seq 12); do kill -0 "$pid" 2>/dev/null || break; sleep 5; done
+    kill -0 "$pid" 2>/dev/null && { echo "$(date) calibrate.py done; stopping MPI"; kill -TERM "$pid" || true; sleep 10; kill -KILL "$pid" 2>/dev/null || true; }
+    break
+  fi
+  sleep 10
+done
+wait "$pid" || rc=$?
+[ -f "$FINISHED" ] && rc=0
+echo "$(date) exit $rc after $SECONDS s"
+
+if [ -n "${CHUNK:-}" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
+  if [ $((N + 1)) -ge "${MAX_CHUNKS:-40}" ]; then echo "MAX_CHUNKS reached; resubmit by hand to continue"; exit 0; fi
+  sbatch --nodes="$SLURM_NNODES" --time="${JOB_TIME:-00:30:00}" \
+    --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
+    "$SLURM_SUBMIT_DIR/slurm/calibrate_mpi.sbatch"
+  exit 0
+fi
+[ "$rc" = 0 ] || exit "$rc"
+python parsac/monitor.py --variant "$VARIANT" --db "results/calibrate_${RUN}.results.db" --out "results/monitor_${RUN}" || true

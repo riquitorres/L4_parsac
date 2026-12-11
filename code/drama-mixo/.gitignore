@@ -1,0 +1,5 @@
+build/
+*.npz
+*.nc
+__pycache__/
+testcases/*/output/

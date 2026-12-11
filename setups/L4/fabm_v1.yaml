@@ -1,0 +1,1820 @@
+# made by tools/make_l4_yaml.py from fabm_L4_v4.yaml (2024-ARF/parsac/L4_v4, April 2025)
+check_conservation: false
+require_initialization: true
+instances:
+  zenithAngle:
+    model: ersem/zenith_angle
+  light:
+    model: ersem/light_iop
+    parameters:
+      a0w: 0.03
+      b0w: 0.0015
+      pEIR_eow: 0.5
+  Allelo1:
+    model: ersem/drama_allelopathy
+    long_name: diatoms_allelopath
+    parameters:
+      c0: 1.0e-05
+      XalloC_decR: 0.001
+      no_river_dilution: false
+      AlloPC: 0.001
+      AlloNC: 0.002
+    initialization:
+      c: 1.0e-05
+    coupling:
+      DOC: R1/c
+      DON: R1/n
+      DOP: R1/p
+  N1:
+    long_name: phosphate
+    model: ersem/pelagic_base
+    parameters:
+      composition: p
+      c0: 0.001
+    initialization:
+      p: 0.4
+  N3:
+    long_name: nitrate
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+      c0: 0.001
+    initialization:
+      n: 8.0
+  N4:
+    long_name: ammonium
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+      c0: 0.001
+    initialization:
+      n: 0.1
+  N5:
+    long_name: silicate
+    model: ersem/pelagic_base
+    parameters:
+      composition: s
+      s0: 0.0003
+    initialization:
+      s: 4.5
+  O2:
+    long_name: oxygen
+    model: ersem/oxygen
+    parameters:
+      iswO2: 2
+    initialization:
+      o: 300.0
+  O3:
+    long_name: carbonate
+    model: ersem/carbonate
+    parameters:
+      iswCO2: 1
+      iswASFLUX: 1
+      iswtalk: 5
+      pHscale: 1
+    initialization:
+      c: 2130.0
+      TA: 2300.0
+  R1:
+    long_name: labile dissolved organic matter
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+      c0: 0.0034
+    initialization:
+      c: 10.0
+      n: 0.14
+      p: 0.01
+  R2:
+    long_name: semi-labile dissolved organic matter
+    model: ersem/pelagic_base
+    parameters:
+      composition: c
+      c0: 0.0033
+    initialization:
+      c: 12.0
+  R3:
+    long_name: semi-refractory dissolved organic matter
+    model: ersem/pelagic_base
+    parameters:
+      composition: c
+      c0: 0.0033
+    initialization:
+      c: 12.0
+  R4:
+    long_name: small-size pom
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnpf
+      c0: 0.0033
+      iopABS: 1e-05
+      iopBBS: 1.6e-05
+      rm: 1.0
+      ndeposition: 2
+      qxc2: 0.1
+      qxn2: 0.1
+      qxp2: 0.06
+    initialization:
+      c: 7.2
+      n: 0.1
+      p: 0.007
+    coupling:
+      deposition_target1: Q6/surface
+      deposition_target2: Q7/surface
+  R6:
+    long_name: medium-size pom
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnpsf
+      c0: 0.0033
+      iopABS: 1e-05
+      iopBBS: 1.6e-05
+      rm: 5.0
+      ndeposition: 2
+      qxc2: 0.1
+      qxn2: 0.1
+      qxp2: 0.06
+      qxs2: 0.0
+    initialization:
+      c: 17.0
+      n: 0.24
+      p: 0.02
+      s: 0.1
+    coupling:
+      deposition_target1: Q6/surface
+      deposition_target2: Q7/surface
+  R8:
+    long_name: large-size pom
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnps
+      c0: 0.0033
+      iopABS: 1e-05
+      iopBBS: 1.6e-05
+      rm: 10.0
+      ndeposition: 2
+      qxc2: 0.1
+      qxn2: 0.1
+      qxp2: 0.06
+      qxs2: 0.0
+    initialization:
+      c: 0.17
+      n: 0.0024
+      p: 0.0002
+      s: 0.001
+    coupling:
+      deposition_target1: Q6/surface
+      deposition_target2: Q7/surface
+  Q1:
+    long_name: benthic dissolved organic matter
+    model: ersem/benthic_base
+    parameters:
+      composition: cnp
+      c0: 0.001
+    initialization:
+      c: 18.9
+      n: 0.6
+      p: 0.0035
+  Q6:
+    long_name: benthic particulate organic matter
+    model: ersem/benthic_column_particulate_matter
+    parameters:
+      composition: cnpsf
+      c0: 0.001
+      resuspension: true
+    initialization:
+      c: 3052.0
+      n: 3.5
+      p: 0.5
+      s: 149.0
+      pen_depth_c: 0.0173
+      pen_depth_n: 0.02
+      pen_depth_p: 0.025
+      pen_depth_s: 0.0313
+    coupling:
+      RP: R6
+  Q7:
+    long_name: benthic refractory matter
+    model: ersem/benthic_column_particulate_matter
+    parameters:
+      composition: cnp
+      c0: 0.001
+      burial: true
+    initialization:
+      c: 30520.0
+      n: 80.0
+      p: 8.0
+      pen_depth_c: 0.2
+      pen_depth_n: 0.25
+      pen_depth_p: 0.313
+    coupling:
+      burial_target: Q17
+  Q17:
+    long_name: benthic buried matter
+    model: ersem/benthic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 0.0
+      n: 0.0
+      p: 0.0
+  B1:
+    long_name: bacteria
+    model: ersem/bacteria_docdyn
+    parameters:
+      iswBlim: 2
+      q10: 2.0
+      chdo: 0.31
+      chn: 0.5
+      chp: 0.1
+      sd: 0.05
+      sum: 2.2
+      pu: 0.6
+      puo: 0.2
+      srs: 0.1
+      sR1: 1.0
+      qpc: 0.0019
+      qnc: 0.0167
+      ur_O2: 0.1
+      sR1N1: 0.0
+      sR1N4: 0.0
+      fsink: 7e-05
+      c0: 0.01
+      nRP: 3
+      sRP1R1: 0.01
+      sRP2R1: 0.0025
+      sRP3R1: 0.001
+      rR2: 0.0075
+      rR3: 0.0025
+      frR3: 0.3
+    initialization:
+      c: 15.7
+      n: 0.26
+      p: 0.029
+    coupling:
+      RP1: R4
+      RP2: R6
+      RP3: R8
+      N1p: N1/p
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      R3c: R3/c
+      O3c: O3/c
+      O2o: O2/o
+  pel_nit:
+    long_name: pelagic nitrification
+    model: ersem/nitrification
+    parameters:
+      q10: 2.0
+      ISWph: 1
+      sN4N3: 0.5
+      chN3o: 2700.0
+      chN4n: 0.5
+    coupling:
+      N3n: N3/n
+      N4n: N4/n
+      O2o: O2/o
+  P11:
+    model: ersem/drama_primary_producer
+    long_name: diatoms_winter
+    parameters:
+      no_river_dilution: false
+      PS_type: 2
+      c0: 0.0088
+      use_DFAA: false
+      use_allelop: false
+      use_Si: true
+      use_Salinity: false
+      cenh: false
+      Um: 1.2
+      alpha: 1.01e-05
+      EPS: 0.0004
+      iopABS: 0.007
+      iopBBS: 0.00048
+      ChlCm: 0.03
+      ChlCo: 0.001
+      M: 1.0
+      Pii: 0.7
+      PinhH: 4.0
+      PinhK: 100.0
+      Tlow: 6.0
+      Topt: 10.0
+      Ea: 0.1
+      EH: 5
+      EL: -10
+      SiCopt: 0.2
+      SiCm: 0.4
+      SiCo: 0.04
+      KtSi: 24.0
+      KSi: 0.001
+      HSi: 2.0
+      betaSi: 2.0
+      NCo: 0.05
+      NCopt: 0.15
+      MCo: 0.01
+      MCopt: 0.5
+      MCm: 0.6
+      MCconH: 2.0
+      MCconK: 0.02
+      Smax: 1.0
+      Smin: 0.0
+      Sopt: 1.0e-05
+      SCuH: 0.0
+      SH: 3.0
+      SK: 0.1
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 11.0
+      pHmin: 6.6
+      pHopt: 8.0
+      PCopt: 0.04
+      PCm: 0.05
+      KdP: 1.0
+      HdP: 4.0
+      PCo: 0.005
+      KiP: 0.25
+      HiP: 4.0
+      KtP: 31.0
+      KtPo: 3.1
+      KQP: 0.1
+      RelUmDOC: 0.9
+      HdDOC: 2.0
+      KgDIC: 1201.1
+      DOClkK: 0.1
+      DOClkH: 2.0
+      DOClko: 0.03
+      DOClkm: 0.2
+      HiDOC: 2.0
+      KdDOC: 0.1
+      KiDOC: 0.2
+      KtDOC: 72.0
+      KtDOCo: 3.0
+      DOCuH: 4.0
+      DOCuK: 0.1
+      RelUmNO3: 1.0
+      redco: 1.71
+      NO3Copt: 0.14
+      PCoNCopt: 0.1
+      KiN: 0.5
+      HiN: 4.0
+      KtNO3: 7.0
+      KtNO3o: 3.5
+      PCoNCm: 0.12
+      NO3Cm: 0.16
+      KdN: 0.5
+      HdN: 4.0
+      RelUmNH4: 1.0
+      KtNH4: 7.0
+      NCm: 0.2
+      KQN: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      KtNH4o: 1.4
+      DthSiCu: 4.0
+      DthSiCuH: 10.0
+      RubT: 320.0
+      RubuK: 0.2
+      RubuH: 8.0
+      PSo: 0.2
+      RelPSm: 2.0
+      RelUmPS: 1.0
+      RelCPSo: 0.1
+      CR: 0.05
+      AR: 1.5
+      Dtho: 0.001
+      DthPCu: 0.05
+      DthPCuH: 10.0
+      DthCCu: 0.05
+      DthCCuH: 10.0
+      DthNCu: 0.05
+      DthNCuH: 10.0
+      DthpH: 0.05
+      DthpHH: 6.0
+      DthT: 5.0
+      DthTH: 5.0
+      DthS: 0.1
+      DthSH: 4.0
+      ASH: 5.0
+      ASK: 0.5
+      ASm: -5.0
+      Q10alpha: 1.3
+      Q10enz: 1.8
+      Q10up: 1.3
+      uB1c_O2: 0.11
+      urB1_O2: 0.1
+      diss_frac: 0.5
+      ndeposition: 3
+      vel_crit: 0.01
+      qxc2: 0.2
+      qxc3: 0.005
+      qxn2: 0.2
+      qxn3: 0.005
+      qxp2: 0.24
+      qxp3: 0.003
+      qxs2: 0.0
+      qxs3: 0.0
+    initialization:
+      c: 10.0
+      metc: 61.0
+      psapp: 0.08
+      n: 1.9
+      p: 0.162
+      Chl: 5.6
+      s: 0.444
+    coupling:
+      N1p: N1/p
+      N3n: N3/n
+      N4n: N4/n
+      N5s: N5/s
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      deposition_target1: Q6/surface
+      deposition_target2: Q1
+      deposition_target3: Q7/surface
+      RP: R6
+  P12:
+    model: ersem/drama_primary_producer
+    long_name: diatoms_summer
+    parameters:
+      no_river_dilution: false
+      PS_type: 2
+      c0: 0.0088
+      use_DFAA: false
+      use_allelop: false
+      use_Si: true
+      use_Salinity: false
+      cenh: false
+      Um: 1.3
+      alpha: 1.01e-05
+      EPS: 0.0004
+      iopABS: 0.007
+      iopBBS: 0.00048
+      ChlCm: 0.06
+      ChlCo: 0.001
+      M: 1.0
+      Pii: 0.7
+      PinhH: 2.0
+      PinhK: 200.0
+      Tlow: 10.0
+      Topt: 16.0
+      Ea: 0.1
+      EH: 5
+      EL: -15
+      SiCopt: 0.05
+      SiCm: 0.1
+      SiCo: 0.01
+      KtSi: 14.0
+      KSi: 0.001
+      HSi: 2.0
+      betaSi: 2.0
+      NCopt: 0.15
+      NCo: 0.05
+      MCopt: 0.4
+      MCm: 0.45
+      MCo: 0.01
+      MCconH: 2.0
+      MCconK: 0.02
+      Smax: 1.0
+      Smin: 0.0
+      Sopt: 1.0e-05
+      SCuH: 0.0
+      SH: 3.0
+      SK: 0.1
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 11.0
+      pHmin: 6.6
+      pHopt: 8.0
+      PCopt: 0.04
+      PCm: 0.05
+      KdP: 1.0
+      HdP: 4.0
+      PCo: 0.005
+      KiP: 0.25
+      HiP: 4.0
+      KtP: 31.0
+      KtPo: 3.1
+      KQP: 0.1
+      RelUmDOC: 0.9
+      HdDOC: 2.0
+      KgDIC: 1201.1
+      DOClkK: 0.1
+      DOClkH: 2.0
+      DOClko: 0.03
+      DOClkm: 0.2
+      HiDOC: 2.0
+      KdDOC: 0.1
+      KiDOC: 0.2
+      KtDOC: 72.0
+      KtDOCo: 3.0
+      DOCuH: 4.0
+      DOCuK: 0.1
+      RelUmNO3: 1.0
+      redco: 1.71
+      NO3Copt: 0.14
+      PCoNCopt: 0.1
+      KiN: 0.5
+      HiN: 4.0
+      KtNO3: 7.0
+      KtNO3o: 3.5
+      PCoNCm: 0.12
+      NO3Cm: 0.16
+      KdN: 0.5
+      HdN: 4.0
+      RelUmNH4: 1.0
+      KtNH4: 7.0
+      KtNH4o: 1.4
+      NCm: 0.2
+      KQN: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      RubT: 320.0
+      RubuK: 0.2
+      RubuH: 8.0
+      PSo: 0.2
+      RelPSm: 2.0
+      RelUmPS: 1.0
+      RelCPSo: 0.1
+      CR: 0.05
+      AR: 1.5
+      DthSiCu: 4.0
+      DthSiCuH: 10.0
+      Dtho: 0.001
+      DthPCu: 0.05
+      DthPCuH: 10.0
+      DthCCu: 0.05
+      DthCCuH: 10.0
+      DthNCu: 0.05
+      DthNCuH: 10.0
+      DthpH: 0.05
+      DthpHH: 6.0
+      DthT: 5.0
+      DthTH: 5.0
+      DthS: 0.1
+      DthSH: 4.0
+      ASH: 5.0
+      ASK: 0.5
+      ASm: -5.0
+      Q10alpha: 1.3
+      Q10enz: 1.8
+      Q10up: 1.3
+      uB1c_O2: 0.11
+      urB1_O2: 0.1
+      diss_frac: 0.5
+      ndeposition: 3
+      vel_crit: 0.01
+      qxc2: 0.2
+      qxc3: 0.005
+      qxn2: 0.2
+      qxn3: 0.005
+      qxp2: 0.24
+      qxp3: 0.003
+      qxs2: 0.0
+      qxs3: 0.0
+    initialization:
+      c: 10.0
+      metc: 61.0
+      psapp: 0.08
+      n: 1.9
+      p: 0.162
+      Chl: 5.6
+      s: 0.444
+    coupling:
+      N1p: N1/p
+      N3n: N3/n
+      N4n: N4/n
+      N5s: N5/s
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      deposition_target1: Q6/surface
+      deposition_target2: Q1
+      deposition_target3: Q7/surface
+      RP: R6
+  P41:
+    long_name: photo_dinoflagellates
+    model: ersem/drama_primary_producer
+    parameters:
+      no_river_dilution: false
+      PS_type: 2
+      c0: 0.0088
+      use_DFAA: false
+      use_allelop: false
+      use_Si: false
+      use_Salinity: false
+      cenh: false
+      Um: 0.8
+      alpha: 1.4e-05
+      EPS: 0.0004
+      iopABS: 0.02
+      iopBBS: 0.002
+      ChlCm: 0.1
+      ChlCo: 0.005
+      M: 1
+      Pii: 0.7
+      PinhH: 2
+      PinhK: 500
+      Tlow: 12.0
+      Topt: 26.0
+      Ea: 0.1
+      EH: 8.0
+      EL: -15.0
+      NCo: 0.04
+      NCopt: 0.23
+      MCo: 0.01
+      MCopt: 0.3
+      MCm: 0.4
+      Smax: 1
+      Smin: 0
+      Sopt: 1.0e-05
+      SCuH: 0.0
+      SH: 3.0
+      SK: 0.1
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 11.0
+      pHmin: 6.6
+      pHopt: 8.0
+      PCopt: 0.05
+      PCm: 0.08
+      PCo: 0.001
+      KdP: 1.0
+      HdP: 4.0
+      KiP: 0.25
+      HiP: 4.0
+      KtP: 31.0
+      KtPo: 3.1
+      KQP: 0.1
+      RelUmNO3: 0.8
+      NO3Copt: 0.1
+      PCoNCopt: 0.08
+      KiN: 0.5
+      HiN: 4
+      KtNO3: 14
+      KtNO3o: 7
+      PCoNCm: 0.12
+      NO3Cm: 0.16
+      KdN: 0.5
+      HdN: 4
+      RelUmNH4: 1
+      KtNH4: 12
+      KtNH4o: 2.3
+      KQN: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      RubT: 320.0
+      RubuK: 0.2
+      RubuH: 8.0
+      PSo: 0.2
+      RelPSm: 2.0
+      RelUmPS: 1.0
+      RelCPSo: 0.1
+      CR: 0.05
+      AR: 1.5
+      DthPCu: 0.05
+      DthPCuH: 10
+      DthCCu: 0.05
+      DthCCuH: 10
+      DthNCu: 0.05
+      DthNCuH: 10
+      DthpH: 0.05
+      DthpHH: 6
+      DthT: 5
+      DthTH: 5
+      Dtho: 0.001
+      ASH: 5
+      ASK: 0.5
+      ASm: -5.0
+      Q10alpha: 1.3
+      Q10enz: 1.8
+      Q10up: 1.3
+      uB1c_O2: 0.11
+      urB1_O2: 0.1
+      ndeposition: 3
+      qxc2: 0.5
+      qxc3: 0.05
+      qxn2: 0.5
+      qxn3: 0.05
+      qxp2: 0.6
+      qxp3: 0.03
+    initialization:
+      c: 5.9
+      n: 0.0926
+      p: 0.0036
+      Chl: 0.3
+      metc: 0.5
+      psapp: 0.01
+    coupling:
+      RP: R6
+      deposition_target1: Q6/surface
+      deposition_target2: Q1
+      deposition_target3: Q7/surface
+      N1p: N1/p
+      N3n: N3/n
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+  P5:
+    long_name: cyanobacteria
+    model: ersem/drama_primary_producer
+    parameters:
+      no_river_dilution: false
+      PS_type: 2
+      c0: 0.0088
+      use_DFAA: false
+      use_allelop: false
+      use_Si: false
+      use_Salinity: false
+      cenh: false
+      Um: 1.2
+      alpha: 2.0e-05
+      EPS: 0.0004
+      iopABS: 0.023
+      iopBBS: 0.003
+      ChlCm: 0.03
+      ChlCo: 0.001
+      M: 1
+      Pii: 0.7
+      PinhH: 2
+      PinhK: 100
+      Tlow: 12.0
+      Topt: 20.0
+      Ea: 0.1
+      EH: 10.0
+      EL: -10.0
+      NCo: 0.05
+      NCopt: 0.15
+      MCo: 0.01
+      MCopt: 0.2
+      MCm: 0.3
+      Smax: 1
+      Smin: 0
+      Sopt: 1.0e-05
+      SCuH: 0.0
+      SH: 3.0
+      SK: 0.1
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 11.0
+      pHmin: 6.6
+      pHopt: 8.0
+      PCopt: 0.04
+      PCm: 0.05
+      KdP: 1.0
+      HdP: 4.0
+      PCo: 0.005
+      KiP: 0.25
+      HiP: 4.0
+      KtP: 31.0
+      KtPo: 3.1
+      KQP: 0.1
+      RelUmNO3: 0.8
+      NO3Copt: 0.14
+      PCoNCopt: 0.1
+      KiN: 0.5
+      HiN: 4
+      KtNO3: 3.5
+      KtNO3o: 1.75
+      PCoNCm: 0.12
+      NO3Cm: 0.16
+      KdN: 0.5
+      HdN: 4
+      RelUmNH4: 1
+      KtNH4: 1.5
+      KtNH4o: 1.0
+      KQN: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      RubT: 320.0
+      RubuK: 0.2
+      RubuH: 8.0
+      PSo: 0.2
+      RelPSm: 2.0
+      RelUmPS: 1.0
+      RelCPSo: 0.1
+      CR: 0.05
+      AR: 1.5
+      DthPCu: 0.05
+      DthPCuH: 10
+      DthCCu: 0.05
+      DthCCuH: 10
+      DthNCu: 0.05
+      DthNCuH: 10
+      DthpH: 0.05
+      DthpHH: 6
+      DthT: 5
+      DthTH: 5
+      Dtho: 0.001
+      ASH: 5
+      ASK: 0.5
+      ASm: -5.0
+      Q10alpha: 1.3
+      Q10enz: 1.8
+      Q10up: 1.3
+      uB1c_O2: 0.11
+      urB1_O2: 0.1
+      ndeposition: 3
+      qxc2: 0.5
+      qxc3: 0.05
+      qxn2: 0.5
+      qxn3: 0.05
+      qxp2: 0.6
+      qxp3: 0.03
+    initialization:
+      c: 5.9
+      n: 0.0926
+      p: 0.0036
+      Chl: 0.3
+      metc: 0.5
+      psapp: 0.01
+    coupling:
+      RP: R4
+      deposition_target1: Q6/surface
+      deposition_target2: Q1
+      deposition_target3: Q7/surface
+      N1p: N1/p
+      N3n: N3/n
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+  Z1:
+    model: ersem/drama_metazoa
+    long_name: heterotrophic_nanoflagellates
+    parameters:
+      c0: 0.0033
+      use_Salinity: false
+      no_river_dilution: false
+      swCI: 0
+      Um: 1
+      avgCZoo: 18
+      ESD_Z: 5
+      Minprey: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      CR: 0.05
+      CRi_cann: 0.001
+      Tlow: 8.0
+      Topt: 18.0
+      Ea: 0.7
+      EH: 5.0
+      EL: -15.0
+      FqlH: 1.2
+      FqnH: 4.0
+      FqnK: 0.2
+      KQP: 0.1
+      MCconH: 2.0
+      MCconK: 0.02
+      MCm: 0.3
+      MCo: 0.01
+      MCopt: 0.2
+      NCopt: 0.15
+      PCo: 0.005
+      PCopt: 0.03
+      satK: 4.0
+      SDA: 0.3
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 10.0
+      pHmin: 6.6
+      pHopt: 8.0
+      SCuH: 0.5
+      SH: 4.0
+      SK: 0.4
+      Smax: 38.0
+      Smin: 1.0
+      Sopt: 35.0
+      urB1_O2: 0.1
+      Q10enz: 1.8
+      Q10mot: 1.3
+      Q10up: 1.3
+      ASH: 5.0
+      ASK: 0.5
+      ASm: 5.0
+      DthCCu: 0.1
+      DthCCuH: 10.0
+      Dtho: 0.01
+      DthpH: 2.0
+      DthpHH: 6.0
+      DthS: 0.1
+      DthSH: 10.0
+      DthT: 5.0
+      DthTH: 5.0
+      CannAE: 0.9
+      CannCR: 0.01
+      CannuH: 10.0
+      CannuK: 1.0
+      nprey: 3
+      AEm_p1: 0.9
+      AEo_p1: 0.45
+      PreduH_p1: 8.0
+      PreduK_p1: 0.6
+      CRi_p1: 0.0003
+      NxH_p1: 0.5
+      AEm_p2: 0.8
+      AEo_p2: 0.4
+      PreduH_p2: 15.0
+      PreduK_p2: 0.6
+      CRi_p2: 0.0085
+      NxH_p2: 0.5
+      AEm_p3: 0.2
+      AEo_p3: 0.1
+      PreduH_p3: 8.0
+      PreduK_p3: 0.6
+      CRi_p3: 0.1
+      NxH_p3: 0.5
+    initialization:
+      c: 10.0
+      metc: 1.0
+    coupling:
+      prey1: B1
+      prey2: P5
+      prey3: P11
+      N1p: N1/p
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      L2c: L2/c
+      RP: R6
+  Z2:
+    model: ersem/drama_metazoa
+    long_name: heterorophic_dinoflagellates
+    parameters:
+      c0: 0.0033
+      use_Salinity: false
+      no_river_dilution: false
+      swCI: 0
+      Um: 1.5
+      avgCZoo: 3000
+      ESD_Z: 40
+      Minprey: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      CR: 0.05
+      CRi_cann: 0.00043
+      Tlow: 8.0
+      Topt: 18.0
+      Ea: 0.7
+      EH: 8.0
+      EL: -10.0
+      FqlH: 1.2
+      FqnH: 4.0
+      FqnK: 0.2
+      KQP: 0.1
+      MCconH: 2.0
+      MCconK: 0.02
+      MCm: 0.3
+      MCo: 0.01
+      MCopt: 0.2
+      NCopt: 0.15
+      PCo: 0.005
+      PCopt: 0.03
+      satK: 4.0
+      SDA: 0.3
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 10.0
+      pHmin: 6.6
+      pHopt: 8.0
+      SCuH: 0.5
+      SH: 4.0
+      SK: 0.4
+      Smax: 38.0
+      Smin: 1.0
+      Sopt: 35.0
+      urB1_O2: 0.1
+      Q10enz: 1.8
+      Q10mot: 1.3
+      Q10up: 1.3
+      ASH: 5.0
+      ASK: 0.5
+      ASm: 5.0
+      DthCCu: 0.2
+      DthCCuH: 10.0
+      Dtho: 0.01
+      DthpH: 2.0
+      DthpHH: 6.0
+      DthS: 0.1
+      DthSH: 10.0
+      DthT: 5.0
+      DthTH: 5.0
+      CannAE: 0.9
+      CannCR: 0.05
+      CannuH: 10.0
+      CannuK: 1.0
+      nprey: 5
+      AEm_p1: 0.6
+      AEo_p1: 0.3
+      PreduH_p1: 8.0
+      PreduK_p1: 0.4
+      CRi_p1: 0.0013
+      NxH_p1: 0.5
+      AEm_p2: 0.8
+      AEo_p2: 0.4
+      PreduH_p2: 6.0
+      PreduK_p2: 0.25
+      CRi_p2: 0.005
+      NxH_p2: 0.5
+      AEm_p3: 0.8
+      AEo_p3: 0.4
+      PreduH_p3: 8.0
+      PreduK_p3: 0.6
+      CRi_p3: 0.0011
+      NxH_p3: 0.5
+      AEm_p4: 0.8
+      AEo_p4: 0.4
+      PreduH_p4: 6.0
+      PreduK_p4: 0.7
+      CRi_p4: 0.009
+      NxH_p4: 0.5
+      AEm_p5: 0.2
+      AEo_p5: 0.1
+      PreduH_p5: 10.0
+      PreduK_p5: 0.8
+      CRi_p5: 0.0011
+      NxH_p5: 0.5
+    initialization:
+      c: 10.0
+      metc: 1.0
+    coupling:
+      prey1: P12
+      prey2: P41
+      prey3: Z1
+      prey4: Z3
+      prey5: P11
+      N1p: N1/p
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      L2c: L2/c
+      RP: R6
+  Z3:
+    model: ersem/drama_metazoa
+    long_name: heterorophic_ciliates
+    parameters:
+      c0: 0.0033
+      use_Salinity: false
+      no_river_dilution: false
+      swCI: 0
+      Um: 1.5
+      avgCZoo: 12000
+      ESD_Z: 60
+      Minprey: 10.0
+      CCuH: 4.0
+      CCuK: 0.2
+      CR: 0.05
+      CRi_cann: 0.0004
+      Tlow: 8.0
+      Topt: 18.0
+      Ea: 0.7
+      EH: 8.0
+      EL: -8.0
+      FqlH: 1.2
+      FqnH: 4.0
+      FqnK: 0.2
+      KQP: 0.1
+      MCconH: 2.0
+      MCconK: 0.02
+      MCm: 0.3
+      MCo: 0.01
+      MCopt: 0.2
+      NCopt: 0.15
+      PCo: 0.005
+      PCopt: 0.03
+      satK: 4.0
+      SDA: 0.3
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 10.0
+      pHmin: 6.6
+      pHopt: 8.0
+      SCuH: 0.5
+      SH: 4.0
+      SK: 0.4
+      Smax: 38.0
+      Smin: 1.0
+      Sopt: 35.0
+      urB1_O2: 0.1
+      Q10enz: 1.8
+      Q10mot: 1.3
+      Q10up: 1.3
+      ASH: 5.0
+      ASK: 0.5
+      ASm: 5.0
+      DthCCu: 0.1
+      DthCCuH: 10.0
+      Dtho: 0.01
+      DthpH: 2.0
+      DthpHH: 6.0
+      DthS: 0.1
+      DthSH: 10.0
+      DthT: 5.0
+      DthTH: 5.0
+      CannAE: 0.8
+      CannCR: 0.01
+      CannuH: 10.0
+      CannuK: 1.0
+      nprey: 5
+      AEm_p1: 0.8
+      AEo_p1: 0.4
+      PreduH_p1: 8.0
+      PreduK_p1: 0.5
+      CRi_p1: 0.0011
+      NxH_p1: 0.5
+      AEm_p2: 0.6
+      AEo_p2: 0.3
+      PreduH_p2: 15.0
+      PreduK_p2: 0.7
+      CRi_p2: 0.0014
+      NxH_p2: 0.5
+      AEm_p3: 0.8
+      AEo_p3: 0.4
+      PreduH_p3: 8.0
+      PreduK_p3: 0.6
+      CRi_p3: 0.0011
+      NxH_p3: 0.5
+      AEm_p4: 0.9
+      AEo_p4: 0.45
+      PreduH_p4: 8.0
+      PreduK_p4: 0.2
+      CRi_p4: 0.0049
+      NxH_p4: 0.5
+      AEm_p5: 0.9
+      AEo_p5: 0.45
+      PreduH_p5: 8.0
+      PreduK_p5: 0.5
+      CRi_p5: 0.001
+      NxH_p5: 0.5
+    initialization:
+      c: 10.0
+      metc: 1.0
+    coupling:
+      prey1: P5
+      prey2: P12
+      prey3: Z1
+      prey4: Z2
+      prey5: B1
+      N1p: N1/p
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      L2c: L2/c
+      RP: R6
+  Z4:
+    model: ersem/drama_metazoa
+    long_name: mesozooplankton
+    parameters:
+      use_Salinity: false
+      no_river_dilution: false
+      swCI: 0
+      avgCZoo: 2000.0
+      ESD_Z: 500
+      c0: 0.0033
+      Um: 1.0
+      Minprey: 50.0
+      CCuH: 4.0
+      CCuK: 0.2
+      CR: 0.03
+      CRi_cann: 0.003
+      Tlow: 8.0
+      Topt: 18.0
+      Ea: 0.7
+      EH: 8.0
+      EL: -7.0
+      FqlH: 1.2
+      FqnH: 4.0
+      FqnK: 0.2
+      KQP: 0.1
+      MCconH: 2.0
+      MCconK: 0.02
+      MCm: 0.3
+      MCo: 0.01
+      MCopt: 0.2
+      NCopt: 0.15
+      PCo: 0.005
+      PCopt: 0.03
+      satK: 4.0
+      SDA: 0.3
+      pHCuH: 0.5
+      pHH: 5.0
+      pHK: 0.5
+      pHmax: 10.0
+      pHmin: 6.6
+      pHopt: 8.0
+      SCuH: 0.5
+      SH: 4.0
+      SK: 0.4
+      Smax: 38.0
+      Smin: 1.0
+      Sopt: 35.0
+      urB1_O2: 0.1
+      Q10enz: 1.8
+      Q10mot: 1.3
+      Q10up: 1.3
+      ASH: 5.0
+      ASK: 0.5
+      ASm: 10.0
+      DthCCu: 0.1
+      DthCCuH: 10.0
+      Dtho: 0.01
+      DthpH: 2.0
+      DthpHH: 6.0
+      DthS: 0.1
+      DthSH: 10.0
+      DthT: 5.0
+      DthTH: 5.0
+      CannAE: 0.8
+      CannCR: 0.01
+      CannuH: 8.0
+      CannuK: 0.4
+      nprey: 6
+      AEm_p1: 0.2
+      AEo_p1: 0.1
+      PreduH_p1: 8.0
+      PreduK_p1: 0.25
+      CRi_p1: 0.05
+      NxH_p1: 0.5
+      AEm_p2: 0.6
+      AEo_p2: 0.3
+      PreduH_p2: 16.0
+      PreduK_p2: 0.25
+      CRi_p2: 0.006
+      NxH_p2: 0.5
+      AEm_p3: 0.9
+      AEo_p3: 0.45
+      PreduH_p3: 16.0
+      PreduK_p3: 0.6
+      CRi_p3: 0.05
+      NxH_p3: 0.5
+      AEm_p4: 0.8
+      AEo_p4: 0.4
+      PreduH_p4: 8.0
+      PreduK_p4: 0.2
+      CRi_p4: 0.18
+      NxH_p4: 0.5
+      AEm_p5: 0.8
+      AEo_p5: 0.4
+      PreduH_p5: 8.0
+      PreduK_p5: 0.7
+      CRi_p5: 0.0049
+      NxH_p5: 0.5
+      AEm_p6: 0.8
+      AEo_p6: 0.4
+      PreduH_p6: 8.0
+      PreduK_p6: 0.7
+      CRi_p6: 0.18
+      NxH_p6: 0.5
+    initialization:
+      c: 10.0
+      metc: 1.0
+    coupling:
+      prey1: P11
+      prey2: P12
+      prey3: P5
+      prey4: P41
+      prey5: Z1
+      prey6: Z2
+      N1p: N1/p
+      N4n: N4/n
+      R1c: R1/c
+      R1p: R1/p
+      R1n: R1/n
+      R2c: R2/c
+      O2o: O2/o
+      O3c: O3/c
+      L2c: L2/c
+      RP: R8
+  L2:
+    long_name: calcite
+    model: ersem/calcification
+    parameters:
+      iswcal: 1
+      ncalc: 0.81
+      ndiss: 2.22
+      Rain0: 0.6
+      sedL2: 10.0
+      sL2O3: 0.03
+      c0: 1e-05
+      ndeposition: 1
+    initialization:
+      c: 0.05
+    coupling:
+      deposition_target1: bL2
+      om_cal: O3/Om_cal
+      O3c: O3/c
+  bL2:
+    long_name: benthic calcite
+    model: ersem/benthic_calcite
+    parameters:
+      iswcal: 1
+      ndiss: 2.22
+      fdissmax: 30.0
+      fdissmin: 0.05
+      c0: 1e-05
+    initialization:
+      c: 0.05
+    coupling:
+      Om_Cal: O3/Om_cal
+      O3c: O3/c
+  ben_col:
+    long_name: benthic column
+    model: ersem/benthic_column
+    parameters:
+      qPW: 0.4
+      EDZ_mix: 20.0
+      d_tot: 0.3
+      Etur: 2e-06
+      mtur: 10.0
+      htur: 116.0
+      dtur: 0.02
+      EDZ_1: 5e-05
+      EDZ_2: 5e-05
+      EDZ_3: 5e-05
+      irr_min: 2.0
+      mirr: 10.0
+      hirr: 101.0
+    initialization:
+      D1m: 0.009
+      D2m: 0.05
+  K1:
+    long_name: benthic phosphate
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: p
+      c0: 0.0003
+      ads1: 100.0
+      ads2: 100.0
+      ads3: 2.0
+    initialization:
+      p: 6.8
+    coupling:
+      p_pel: N1/p
+  K3:
+    long_name: benthic nitrate
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: n
+      c0: 0.0003
+      last_layer: 2
+      relax: 5.0
+      minD: 0.0001
+    initialization:
+      n: 0.584
+    coupling:
+      n_pel: N3/n
+  K4:
+    long_name: benthic ammonium
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: n
+      c0: 0.0003
+      ads1: 3.0
+      ads2: 3.0
+      ads3: 3.0
+      correction: true
+    initialization:
+      n: 25.0
+    coupling:
+      n_pel: N4/n
+  K5:
+    long_name: benthic silicate
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: s
+      c0: 9e-05
+    initialization:
+      s: 20.1
+    coupling:
+      s_pel: N5/s
+  G2:
+    long_name: benthic oxygen
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: o
+      last_layer: 1
+      relax: 5.0
+      minD: 0.0001
+    initialization:
+      o: 0.0225
+      o_deep: 0
+    coupling:
+      o_pel: O2/o
+  G3:
+    long_name: benthic dissolved inorganic carbon
+    model: ersem/benthic_column_dissolved_matter
+    parameters:
+      composition: c
+    initialization:
+      c: 375.0
+    coupling:
+      c_pel: O3/c
+  Q6s_aerobic:
+    long_name: aerobic particulate silicate
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: s
+      minimum_depth: 0.0
+      variable_maximum_depth: true
+      remin: 0.007
+    coupling:
+      Q: Q6
+      s_remin_target: K5/per_layer/s1
+      maximum_depth: ben_col/D1m
+  Q6s_anaerobic:
+    long_name: anaerobic particulate silicate
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: s
+      variable_minimum_depth: true
+      maximum_depth: 0.3
+      remin: 0.007
+      source_depth_distribution: 2
+    coupling:
+      Q: Q6
+      s_remin_target: K5/per_layer/s2
+      minimum_depth: ben_col/D1m
+  ben_nit:
+    long_name: benthic nitrogen cycle
+    model: ersem/benthic_nitrogen_cycle
+    parameters:
+      q10nit: 2.0
+      hM4M3: 10.0
+      ISWph: 1
+      sM4M3: 4.0
+      xno3: 2.0
+      pammon: 0.5
+      pdenit: 0.05
+      xn2: 1.25
+      hM3G4: 1.0
+    coupling:
+      K3n: K3/per_layer/n1
+      K4n: K4/per_layer/n1
+      G2o: G2/per_layer/o1
+      N4n: N4/n
+      benTA: zero_hz
+      benTA2: zero_hz
+      K3n2: K3/per_layer/n2
+      K4n2: K4/per_layer/n2
+      G2o2: G2/per_layer/o2
+      layer2_thickness: ben_col/layer2_thickness
+    initialization:
+      G4n: 0
+  H1:
+    long_name: benthic aerobic bacteria
+    model: ersem/benthic_bacteria
+    parameters:
+      qnc: 0.0167
+      qpc: 0.00125
+      c0: 1e-06
+      q10: 2.0
+      dd: 0.001
+      nfood: 3
+      su1: 0.0005
+      su2: 2e-05
+      suf2: 0.0002
+      puinc2: 2.0
+      pue2: 0.1
+      su3: 2e-06
+      pue3: 0.1
+      pur: 0.3
+      sr: 0.02
+      pdQ1: 0.1
+      sd: 0.05
+    initialization:
+      c: 25.0
+    coupling:
+      Q1: Q1
+      Q6: H1_Q6
+      food1: Q1
+      food2: H1_Q6
+      food3: H1_Q7
+      Dm: ben_col/D1m
+      K4n: K4/per_layer/n1_pw
+      K1p: K1/per_layer/p1_pw
+      G2o: G2/per_layer/o1
+      G3c: G3/per_layer/c1
+      benTA: zero_hz
+  H1_Q6:
+    long_name: benthic aerobic bacteria POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      minimum_depth: 0.0
+      variable_maximum_depth: true
+    coupling:
+      Q: Q6
+      maximum_depth: ben_col/D1m
+  H1_Q7:
+    long_name: benthic aerobic bacteria refractory POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnp
+      minimum_depth: 0.0
+      variable_maximum_depth: true
+    coupling:
+      Q: Q7
+      maximum_depth: ben_col/D1m
+  H2:
+    long_name: benthic anaerobic bacteria
+    model: ersem/benthic_bacteria
+    parameters:
+      qnc: 0.0167
+      qpc: 0.00125
+      c0: 1e-06
+      q10: 2.0
+      dd: 0.01
+      nfood: 2
+      su1: 2e-05
+      suf1: 0.0002
+      puinc1: 2.0
+      pue1: 0.0
+      su2: 2e-06
+      pue2: 0.0
+      pur: 0.3
+      sr: 0.02
+      pdQ1: 0.0
+      sd: 0.05
+    initialization:
+      c: 400.0
+    coupling:
+      Q1: Q1
+      Q6: H2_Q6
+      food1: H2_Q6
+      food2: H2_Q7
+      Dm: ben_col/layer2_thickness
+      K4n: K4/per_layer/n2_pw
+      K1p: K1/per_layer/p2_pw
+      G2o: ben_nit/K6_calculator/K6
+      G3c: G3/per_layer/c2
+      benTA: zero_hz
+  H2_Q6:
+    long_name: benthic anaerobic bacteria POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      variable_minimum_depth: true
+      maximum_depth: 0.3
+      source_depth_distribution: 3
+    coupling:
+      Q: Q6
+      minimum_depth: ben_col/D1m
+  H2_Q7:
+    long_name: benthic anaerobic bacteria refractory POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnp
+      variable_minimum_depth: true
+      maximum_depth: 0.3
+      source_depth_distribution: 3
+    coupling:
+      Q: Q7
+      minimum_depth: ben_col/D1m
+  Y2:
+    long_name: benthic deposit feeder
+    model: ersem/benthic_fauna
+    parameters:
+      qnc: 0.0119
+      qpc: 0.000792
+      c0: 0.001
+      q10: 2.0
+      rlO2: 0.0
+      hO2: 0.0
+      xcl: 2500.0
+      xcs: 3000.0
+      xch: 5000.0
+      su: 0.11
+      lu: 250.0
+      hu: 3000.0
+      pue: 0.35
+      pueQ: 0.8
+      pudil: 0.8
+      sd: 0.001
+      sdmO2: 1.0
+      sdc: 0.022
+      xdc: -0.7
+      sr: 0.0027
+      pur: 0.35
+      nfood: 4
+      pufood1: 1.0
+      pufood2: 1.0
+      pufood3: 0.1
+      pufood4: 1.0
+      food3ispom: true
+      ptur: 1.0
+      pirr: 1.0
+    initialization:
+      c: 3000.0
+    coupling:
+      food1: H1
+      food2: H2
+      food3: Y2_Q6_source
+      food4: Y4
+      Q: Y2_Q6_sink
+      Dm: ben_col/D1m
+      O2o: O2/o
+      G3c: G3/per_layer/c1
+      G2o: G2/per_layer/o1
+      K1p: K1/per_layer/p1
+      K4n: K4/per_layer/n1
+      K1p2: K1/per_layer/p2
+      K4n2: K4/per_layer/n2
+      benTA: zero_hz
+      benTA2: zero_hz
+      food2c_an: H2/c
+      food3c_an: Y2_Q6_source_anaerobic/c
+  Y2_Q6_source:
+    long_name: benthic deposit feeder total POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      minimum_depth: 0.0025
+      maximum_depth: 0.3
+    coupling:
+      Q: Q6
+  Y2_Q6_source_anaerobic:
+    long_name: benthic deposit feeder anaerobic POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      variable_minimum_depth: true
+      maximum_depth: 0.3
+    coupling:
+      Q: Q6
+      minimum_depth: ben_col/D1m
+  Y2_Q6_sink:
+    long_name: benthic deposit feeder POM sink
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      minimum_depth: 0.0
+      variable_maximum_depth: true
+    coupling:
+      Q: Q6
+      maximum_depth: Q6/pen_depth_c
+  Y3:
+    long_name: benthic suspension feeder
+    model: ersem/benthic_fauna
+    parameters:
+      qnc: 0.0119
+      qpc: 0.000792
+      c0: 0.001
+      q10: 2.0
+      rlO2: 0.0
+      hO2: 0.0
+      xcl: 2500.0
+      xcs: 3000.0
+      xch: 5000.0
+      su: 0.09
+      lu: 10.0
+      hu: 300.0
+      pue: 0.35
+      pueQ: 0.85
+      pudil: 0.8
+      sd: 0.001
+      sdmO2: 1.0
+      sdc: 0.022
+      xdc: -0.7
+      sr: 0.0027
+      pur: 0.4
+      nfood: 6
+      food1ispel: true
+      food2ispel: true
+      food3ispel: true
+      food4ispel: true
+      food5_ll: true
+      pufood1: 1.0
+      pufood2: 1.0
+      pufood3: 1.0
+      pufood4: 1.0
+      pufood5: 1.0
+      pufood6: 0.1
+      food4ispom: true
+      food6ispom: true
+      dwat: 1.0
+      dQ6: 0.0025
+    initialization:
+      c: 2000.0
+    coupling:
+      food1: P11
+      food2: P12
+      food3: P5
+      food4: R6
+      food5: H1
+      food6: Y3_Q6
+      Q: Y3_Q6
+      Dm: ben_col/D1m
+      O2o: O2/o
+      G3c: G3/per_layer/c1
+      G2o: G2/per_layer/o1
+      K1p: K1/per_layer/p1
+      K4n: K4/per_layer/n1
+      K1p2: K1/per_layer/p2
+      K4n2: K4/per_layer/n2
+      benTA: zero_hz
+      benTA2: zero_hz
+  Y3_Q6:
+    long_name: benthic suspension feeder POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      minimum_depth: 0.0
+      maximum_depth: 0.0025
+    coupling:
+      Q: Q6
+  Y4:
+    long_name: benthic meiofauna
+    model: ersem/benthic_fauna
+    parameters:
+      qnc: 0.0119
+      qpc: 0.000792
+      c0: 0.001
+      q10: 2.0
+      rlO2: 0.0
+      hO2: 0.0
+      xcl: 25000.0
+      xcs: 3000.0
+      xch: 5000.0
+      su: 0.4
+      lu: 50.0
+      hu: 1000.0
+      pue: 0.25
+      pueQ: 0.4
+      pudil: 0.8
+      sd: 0.01
+      sdmO2: 1.0
+      sdc: 0.02
+      xdc: -0.7
+      sr: 0.01
+      pur: 0.45
+      nfood: 4
+      pufood1: 1.0
+      pufood2: 1.0
+      pufood3: 1.0
+      pufood4: 0.3
+      food4ispom: true
+      pirr: 0.2
+    initialization:
+      c: 200.0
+    coupling:
+      food1: H1
+      food2: H2
+      food3: Y4
+      food4: Y4_Q6
+      Q: Y4_Q6
+      Dm: ben_col/D1m
+      O2o: O2/o
+      G3c: G3/per_layer/c1
+      G2o: G2/per_layer/o1
+      K1p: K1/per_layer/p1
+      K4n: K4/per_layer/n1
+      K1p2: K1/per_layer/p2
+      K4n2: K4/per_layer/n2
+      benTA: zero_hz
+      benTA2: zero_hz
+  Y4_Q6:
+    long_name: benthic meiofauna POM
+    model: ersem/benthic_column_particulate_matter_layer
+    parameters:
+      composition: cnps
+      minimum_depth: 0.0
+      maximum_depth: 0.03
+    coupling:
+      Q: Q6
+  erosion:
+    model: ersem/benthic_erosion

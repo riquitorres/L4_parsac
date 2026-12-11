@@ -1,0 +1,3 @@
+[submodule "code/gotm"]
+	path = code/gotm
+	url = https://github.com/gotm-model/code.git

@@ -1,0 +1,110 @@
+# best set (rank 1) of optimize_gotm_L4_v4.results.db: results id 859227, lnl -72745.75, 884375 finished runs
+instance,parameter,value,apply,source,note
+B1,sum,0.936548,1,optimize_gotm_L4_v4.results.db,
+P11,Um,1.43997,1,optimize_gotm_L4_v4.results.db,
+P11,alpha,3.62312e-05,1,optimize_gotm_L4_v4.results.db,
+P11,ChlCm,0.137765,1,optimize_gotm_L4_v4.results.db,
+P11,Topt,8.41419,1,optimize_gotm_L4_v4.results.db,
+P11,SiCopt,0.489837,1,optimize_gotm_L4_v4.results.db,
+P11,MCopt,0.106583,1,optimize_gotm_L4_v4.results.db,
+P11,RelPSm,2.10459,1,optimize_gotm_L4_v4.results.db,
+P12,Um,1.55276,1,optimize_gotm_L4_v4.results.db,
+P12,alpha,7.49626e-06,1,optimize_gotm_L4_v4.results.db,
+P12,ChlCm,0.0250064,1,optimize_gotm_L4_v4.results.db,
+P12,Topt,18.434,1,optimize_gotm_L4_v4.results.db,
+P12,SiCopt,0.342961,1,optimize_gotm_L4_v4.results.db,
+P12,MCopt,0.52954,1,optimize_gotm_L4_v4.results.db,
+P12,RelPSm,1.06193,1,optimize_gotm_L4_v4.results.db,
+P41,Um,0.894681,1,optimize_gotm_L4_v4.results.db,
+P41,alpha,8.61495e-08,1,optimize_gotm_L4_v4.results.db,
+P41,ChlCm,0.0492556,1,optimize_gotm_L4_v4.results.db,
+P41,Topt,14.355,1,optimize_gotm_L4_v4.results.db,
+P41,MCopt,0.138392,1,optimize_gotm_L4_v4.results.db,
+P41,RelPSm,1.1636,1,optimize_gotm_L4_v4.results.db,
+P5,Um,1.57813,1,optimize_gotm_L4_v4.results.db,
+P5,alpha,1.11572e-06,1,optimize_gotm_L4_v4.results.db,
+P5,ChlCm,0.116927,1,optimize_gotm_L4_v4.results.db,
+P5,Topt,12.7791,1,optimize_gotm_L4_v4.results.db,
+P5,MCopt,0.137425,1,optimize_gotm_L4_v4.results.db,
+P5,RelPSm,1.43563,1,optimize_gotm_L4_v4.results.db,
+Z1,Um,0.501512,1,optimize_gotm_L4_v4.results.db,
+Z1,CRi_cann,0.000371177,1,optimize_gotm_L4_v4.results.db,
+Z1,Topt,16.8443,1,optimize_gotm_L4_v4.results.db,
+Z1,MCm,0.468917,1,optimize_gotm_L4_v4.results.db,
+Z1,AEm_p1,0.524165,1,optimize_gotm_L4_v4.results.db,
+Z1,CRi_p1,0.000548047,1,optimize_gotm_L4_v4.results.db,
+Z1,OptCR_p1,0.398932,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z1,AEm_p2,0.672044,1,optimize_gotm_L4_v4.results.db,
+Z1,CRi_p2,0.000382117,1,optimize_gotm_L4_v4.results.db,
+Z1,OptCR_p2,0.469207,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z1,AEm_p3,0.200155,1,optimize_gotm_L4_v4.results.db,
+Z1,CRi_p3,0.0520371,1,optimize_gotm_L4_v4.results.db,
+Z1,OptCR_p3,0.421029,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z2,Um,1.23649,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_cann,0.00452581,1,optimize_gotm_L4_v4.results.db,
+Z2,Topt,19.1087,1,optimize_gotm_L4_v4.results.db,
+Z2,MCm,0.371123,1,optimize_gotm_L4_v4.results.db,
+Z2,AEm_p1,0.254671,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_p1,0.00037748,1,optimize_gotm_L4_v4.results.db,
+Z2,OptCR_p1,0.141488,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z2,AEm_p2,0.84703,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_p2,0.000218625,1,optimize_gotm_L4_v4.results.db,
+Z2,OptCR_p2,0.302917,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z2,AEm_p3,0.503949,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_p3,0.000669294,1,optimize_gotm_L4_v4.results.db,
+Z2,OptCR_p3,0.122377,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z2,AEm_p4,0.218495,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_p4,0.000529701,1,optimize_gotm_L4_v4.results.db,
+Z2,OptCR_p4,0.321398,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z2,AEm_p5,0.100126,1,optimize_gotm_L4_v4.results.db,
+Z2,CRi_p5,0.0869582,1,optimize_gotm_L4_v4.results.db,
+Z2,OptCR_p5,0.38218,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z3,Um,1.40772,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_cann,0.0014002,1,optimize_gotm_L4_v4.results.db,
+Z3,Topt,17.2848,1,optimize_gotm_L4_v4.results.db,
+Z3,MCm,0.102157,1,optimize_gotm_L4_v4.results.db,
+Z3,AEm_p1,0.619741,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_p1,0.0528101,1,optimize_gotm_L4_v4.results.db,
+Z3,OptCR_p1,0.281821,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z3,AEm_p2,0.142858,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_p2,0.000509658,1,optimize_gotm_L4_v4.results.db,
+Z3,OptCR_p2,0.266083,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z3,AEm_p3,0.378972,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_p3,0.0142786,1,optimize_gotm_L4_v4.results.db,
+Z3,OptCR_p3,0.129176,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z3,AEm_p4,0.230262,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_p4,0.000341697,1,optimize_gotm_L4_v4.results.db,
+Z3,OptCR_p4,0.107085,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z3,AEm_p5,0.373823,1,optimize_gotm_L4_v4.results.db,
+Z3,CRi_p5,0.0664035,1,optimize_gotm_L4_v4.results.db,
+Z3,OptCR_p5,0.106157,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,Um,1.31461,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_cann,0.00288119,1,optimize_gotm_L4_v4.results.db,
+Z4,Topt,16.9036,1,optimize_gotm_L4_v4.results.db,
+Z4,MCm,0.139615,1,optimize_gotm_L4_v4.results.db,
+Z4,AEm_p1,0.801638,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p1,0.0996722,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p1,0.466919,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,AEm_p2,0.891976,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p2,0.00173006,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p2,0.257778,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,AEm_p3,0.290475,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p3,0.000255526,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p3,0.133459,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,AEm_p4,0.132938,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p4,0.000909917,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p4,0.176426,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,AEm_p5,0.420175,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p5,0.000111997,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p5,0.103227,0,optimize_gotm_L4_v4.results.db,not read by the current code
+Z4,AEm_p6,0.717829,1,optimize_gotm_L4_v4.results.db,
+Z4,CRi_p6,0.000168024,1,optimize_gotm_L4_v4.results.db,
+Z4,OptCR_p6,0.23838,0,optimize_gotm_L4_v4.results.db,not read by the current code
+P11,beta,1.58596e-05,0,optimize_gotm_L4_v4.results.db,not read by the current code
+P11,ChlCo,0.0662859,1,optimize_gotm_L4_v4.results.db,
+P12,beta,3.28135e-06,0,optimize_gotm_L4_v4.results.db,not read by the current code
+P12,ChlCo,0.0120319,1,optimize_gotm_L4_v4.results.db,
+P41,beta,3.77104e-08,0,optimize_gotm_L4_v4.results.db,not read by the current code
+P41,ChlCo,0.0236995,1,optimize_gotm_L4_v4.results.db,
+P5,beta,4.88384e-07,0,optimize_gotm_L4_v4.results.db,not read by the current code
+P5,ChlCo,0.0562598,1,optimize_gotm_L4_v4.results.db,

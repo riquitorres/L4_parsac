@@ -1,0 +1,10 @@
+*.out
+build/
+bin/
+work/
+results/
+*.ncr
+__pycache__/
+*.pyc
+build_pyfabm/
+transfer/
