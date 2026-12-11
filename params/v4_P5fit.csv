@@ -1,0 +1,6 @@
+# v4 = v1_2025best + P5 growth from the 0-D fit on 11 Synechococcus seasons 2009-2019 (tools/bloom_lab/fit.py --group P5,
+# results/bloom_lab/fit_P5_PARml.json; cost 31.9 vs 373 with the 2025 values: Topt 12.8 makes P5 crash every July)
+instance,parameter,value,apply,source,note
+P5,Um,1.503,1,bloom fit P5,2025 best 1.578
+P5,alpha,1.161e-06,1,bloom fit P5,2025 best 1.116e-06
+P5,Topt,26.02,1,bloom fit P5,2025 best 12.78; Topt-loss r -0.97 (16.1 fits almost as well)

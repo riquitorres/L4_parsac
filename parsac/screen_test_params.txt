@@ -1,0 +1,4 @@
+# 3 parameters for a quick test of the screen pipeline (R=1 -> 4 runs; ~10 min on 3 workers)
+P5_Topt
+Z3_CRi_P5
+P41_alpha

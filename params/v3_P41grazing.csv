@@ -1,0 +1,5 @@
+# v3 = v2 + the 2025 prior capture rates of P41 by its grazers (the 2025 best cut Z4's x0.005 and Z2's x0.044,
+# compensating twice with P41 alpha x0.006; v2 restored growth only and P41 ran away, median 66 vs obs 0.4 at 10 m)
+instance,parameter,value,apply,source,note
+Z2,CRi_p2,0.005,1,2025 prior,prey2 = P41; 2025 best 0.000219
+Z4,CRi_p4,0.18,1,2025 prior,prey4 = P41; 2025 best 0.000915

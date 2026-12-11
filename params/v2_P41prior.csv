@@ -1,0 +1,7 @@
+# v2: P41 growth parameters back to the 2025 prior (data/2025/fabm_L4_v4.yaml). The 2025 calibration set P41 alpha to
+# 8.6e-8 (x0.006): in the 0-D bloom lab P41 cannot grow in any of 9 phototrophic-dinoflagellate blooms 2002-2016
+# (cost 63.3); these prior values give 38.6, close to an unconstrained fit (34.8, parameters at their bounds).
+instance,parameter,value,apply,source,note
+P41,Um,0.8,1,2025 prior,
+P41,alpha,1.4e-05,1,2025 prior,2025 best 8.6e-8
+P41,Topt,26.0,1,2025 prior,2025 best 14.4
