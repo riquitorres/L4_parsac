@@ -60,7 +60,7 @@ PAUSED=results/calibrate_${RUN}.paused
 FINISHED=results/calibrate_${RUN}.finished
 FAILED=results/calibrate_${RUN}.failed
 rm -f "$PAUSED" "$FINISHED" "$FAILED"
-chmod +x parsac/gotm_spinup.sh                      # copies can lose the execute bit (job 16458)
+chmod +x parsac/gotm_spinup.sh tools/node_status.sh   # copies can lose the execute bit (job 16458)
 
 export MPI4PY_FUTURES_MAX_WORKERS=$W               # parsac's switch to distributed mode
 export I_MPI_SPAWN=on
@@ -96,6 +96,10 @@ export I_MPI_OFI_LIBRARY_INTERNAL=${I_MPI_OFI_LIBRARY_INTERNAL:-1}
 # one worker per physical core: Intel MPI's default pinning put two workers on each of 32 cores (hyperthread
 # pairs 0/64, 1/65, ...) and left the other 32 cores idle (test job of 2026-12-03)
 export I_MPI_PIN_PROCESSOR_LIST=${I_MPI_PIN_PROCESSOR_LIST:-allcores}
+# HDF5 file locking on the parallel file system: every GOTM run writes its NetCDF-4 (HDF5) output under work/tmp on
+# /scyllapfs; with 60+ runs per node, lock calls on that file system can stall the runs (job 16465: 127 runs together
+# took >23 min each against ~4.5 min for one alone). Each run has its own files, so locking is not needed.
+export HDF5_USE_FILE_LOCKING=${HDF5_USE_FILE_LOCKING:-FALSE}
 echo "FI_PROVIDER=$FI_PROVIDER I_MPI_FABRICS=$I_MPI_FABRICS I_MPI_OFI_LIBRARY_INTERNAL=$I_MPI_OFI_LIBRARY_INTERNAL"
 [ -x "$GOTM_EXE" ] || { echo "no GOTM executable at $GOTM_EXE: run build.sh first" >&2; exit 1; }
 
@@ -132,15 +136,20 @@ report() {
   python - "$DB" <<'PYEOF' || true
 import sqlite3, sys, os
 if os.path.isfile(sys.argv[1]):
-    c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+    c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True, timeout=30)
     cols = [r[1] for r in c.execute("pragma table_info(results)")]
-    ex = ("sum(exception is not null and exception not like '%Cancelled%'), sum(exception like '%Cancelled%')"
-          if "exception" in cols else "0, 0")
+    ex = ("sum(case when exception is not null and exception not like '%Cancelled%' then 1 else 0 end), "
+          "sum(case when exception like '%Cancelled%' then 1 else 0 end)" if "exception" in cols else "0, 0")
     for g, n, bad, canc in c.execute(f"select generation, count(*), {ex} from results group by generation "
                                      "order by generation desc limit 3"):
         print(f"  database: generation {g}: {n - canc} runs done ({bad} failed), {canc} cancelled at earlier pauses")
 PYEOF
   python tools/run_times.py "$TMPDIR" 2>&1 | sed 's/^/  /' || true
+  # what the GOTM processes are doing on each node (CPU use, cores, process states; tools/node_status.sh)
+  for n in $(scontrol show hostnames "$SLURM_JOB_NODELIST"); do
+    timeout 60 srun --overlap --nodes=1 --ntasks=1 --cpus-per-task=1 -w "$n" bash tools/node_status.sh 2>/dev/null \
+      || echo "  $n: node status not available"
+  done
 }
 REPORT_EVERY=${REPORT_EVERY:-600}
 trap 'echo "$(date) time limit near (USR1)"; report' USR1
