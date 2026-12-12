@@ -328,7 +328,28 @@ def gotm_env(p):
     os.environ["GOTM_EXE"] = str(Path(p.gotm).resolve())
     os.environ["SPINUP_N"] = str(p.spinup)
     os.environ["SPINUP_RESTART"] = "restart_init.ncr"
-    return str(HERE / "gotm_spinup.sh")
+    script = HERE / "gotm_spinup.sh"
+    try:            # copies (OneDrive, scp, git on some systems) can lose the execute bit: workers then fail with
+        script.chmod(script.stat().st_mode | 0o111)   # PermissionError (job 16458)
+    except OSError:
+        pass
+    if not os.access(script, os.X_OK):
+        raise SystemExit(f"{script} is not executable: chmod +x {script}")
+    return str(script)
+
+
+def install_crash_exit(marker):
+    """In MPI mode an uncaught exception in task 0 leaves the job waiting for the spawned workers until the time
+    limit (job 16458). Print the traceback, write marker (the job script stops on it) and exit at once."""
+    import sys, traceback
+    def hook(tp, val, tb):
+        traceback.print_exception(tp, val, tb)
+        try:
+            Path(marker).write_text(f"{tp.__name__}: {val}\n")
+        except OSError:
+            pass
+        hard_exit(1)
+    sys.excepthook = hook
 
 
 def hard_exit(code):
@@ -390,6 +411,7 @@ if __name__ == "__main__":
     (ROOT / "results").mkdir(exist_ok=True)
     db = Path(p.db or ROOT / "results" / (f"calibrate_{p.variant}" + (f"_{p.tag}" if p.tag else "")
                                           + ("_test" if p.test else "") + ".results.db"))
+    install_crash_exit(db.with_suffix("").with_suffix(".failed"))
     cfg = dict(variant=p.variant, catalogue=p.catalogue, params=sorted(params), targets=p.targets, cdom=p.cdom, cdom_proxy=p.cdom_proxy,
                clim_srp=p.clim_srp, spinup=p.spinup, popfactor=p.popfactor, weights=class_weights)
     if p.test and db.is_file():

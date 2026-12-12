@@ -19,6 +19,7 @@
 set -euo pipefail
 cd "${SLURM_SUBMIT_DIR:-.}"
 source slurm/env_scylla.sh
+chmod +x parsac/gotm_spinup.sh                      # copies can lose the execute bit (job 16458)
 
 export MPI4PY_FUTURES_MAX_WORKERS=$((SLURM_NTASKS - 1))
 export I_MPI_SPAWN=on

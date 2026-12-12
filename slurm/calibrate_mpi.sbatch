@@ -58,7 +58,9 @@ RUN=${VARIANT:?set VARIANT}${TAG:+_$TAG}               # database/marker name: c
 CATALOGUE=${CATALOGUE:-parameters_v2.csv}
 PAUSED=results/calibrate_${RUN}.paused
 FINISHED=results/calibrate_${RUN}.finished
-rm -f "$PAUSED" "$FINISHED"
+FAILED=results/calibrate_${RUN}.failed
+rm -f "$PAUSED" "$FINISHED" "$FAILED"
+chmod +x parsac/gotm_spinup.sh                      # copies can lose the execute bit (job 16458)
 
 export MPI4PY_FUTURES_MAX_WORKERS=$W               # parsac's switch to distributed mode
 export I_MPI_SPAWN=on
@@ -145,7 +147,7 @@ trap 'echo "$(date) time limit near (USR1)"; report' USR1
 next_report=$((SECONDS + REPORT_EVERY))
 while kill -0 "$pid" 2>/dev/null; do
   if [ "$REPORT_EVERY" -gt 0 ] && [ "$SECONDS" -ge "$next_report" ]; then report; next_report=$((SECONDS + REPORT_EVERY)); fi
-  if [ -f "$PAUSED" ] || [ -f "$FINISHED" ]; then
+  if [ -f "$PAUSED" ] || [ -f "$FINISHED" ] || [ -f "$FAILED" ]; then
     for _ in $(seq 12); do kill -0 "$pid" 2>/dev/null || break; sleep 5; done
     kill -0 "$pid" 2>/dev/null && { echo "$(date) calibrate.py done; stopping MPI"; kill -TERM "$pid" || true; sleep 10; kill -KILL "$pid" 2>/dev/null || true; }
     break
@@ -154,10 +156,11 @@ while kill -0 "$pid" 2>/dev/null; do
 done
 wait "$pid" || rc=$?
 [ -f "$FINISHED" ] && rc=0
+if [ -f "$FAILED" ]; then echo "calibrate.py failed: $(cat "$FAILED") (traceback above); not resubmitting"; rc=1; fi
 echo "$(date) exit $rc after $SECONDS s"
 [ "$REPORT_EVERY" -gt 0 ] && report
 
-if [ -n "${CHUNK:-}" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
+if [ -n "${CHUNK:-}" ] && [ ! -f "$FAILED" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
   if [ $((N + 1)) -ge "${MAX_CHUNKS:-40}" ]; then echo "MAX_CHUNKS reached; resubmit by hand to continue"; exit 0; fi
   sbatch --nodes="$SLURM_NNODES" --time="${JOB_TIME:-00:30:00}" \
     --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",TARGETS="${TARGETS:-}",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",GOTM_TIMEOUT="${GOTM_TIMEOUT:-0}",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
