@@ -1,0 +1,17 @@
+# Z2 heterotrophic dinoflagellates (ersem/drama_metazoa): parameter overrides for the L4 variants (2026-12-12).
+# Fitted in tools/virtual_lab/z2/fit_z2.py to literature growth-vs-prey curves (z2_literature.csv):
+#   Protoperidinium depressum, P. excentricum, P. conicum on Ditylum, 12 C (Menden-Deuer et al. 2005; PANGAEA.823773)
+#   Gyrodinium spirale, G. dominans on Prorocentrum minimum (Kim & Jeong 2004 summary values; 20 C assumed)
+# L4 composition: Gyrodinium ~52 %, Protoperidinium ~30 % of heterotrophic dinoflagellate C (weights 0.6 / 0.4).
+# v4 values in brackets. With v4 Z2 cannot grow even at 1000 mg C m-3 of either prey (capture rates ~2 orders too low,
+# starvation mortality 0.2 d-1), which is why Z2 dies out in the 1-D runs.
+Z2:
+  parameters:
+    Um: 1.00           # [1.24]
+    CRi_p1: 0.00514    # diatoms P12 [0.000377]
+    CRi_p2: 0.0145     # dinoflagellates P41 [0.000219]
+    DthCCu: 0.005      # starvation mortality, at the lower bound (P. depressum survives 71 d without food) [0.2]
+    # P11 is the same food type as P12 (spring diatoms): v4 had CRi_p5 0.087 and AEm_p5 0.10 (calibration values);
+    # set to the P12 values here
+    CRi_p5: 0.00514    # [0.0870]
+    AEm_p5: 0.2547     # [0.100]

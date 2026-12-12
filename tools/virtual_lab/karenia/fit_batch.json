@@ -1,0 +1,80 @@
+{
+ "best": {
+  "Um": 0.36985096058185357,
+  "PCo": 0.016969385652233472,
+  "PCopt": 0.025,
+  "PCm": 0.04
+ },
+ "chi2_fit": 27.556696749333643,
+ "chi2_lab": 1534.9662969170827,
+ "summary": {
+  "lab": {
+   "WANG LCHP": {
+    "max_cells": 72088,
+    "day_max": 6.0,
+    "mu_d0_4": 0.435,
+    "DIP_d2": 27.48,
+    "PC_end": 0.0141,
+    "Ppmol_cell_end": 0.546
+   },
+   "WANG LCLP": {
+    "max_cells": 15501,
+    "day_max": 3.0,
+    "mu_d0_4": 0.234,
+    "DIP_d2": 0.0,
+    "PC_end": 0.0144,
+    "Ppmol_cell_end": 0.556
+   },
+   "HUANG DIP": {
+    "max_cells": 9218,
+    "day_max": 3.0,
+    "mu_d0_4": 0.257,
+    "DIP_d2": 0.01,
+    "PC_end": 0.0142,
+    "Ppmol_cell_end": 0.55
+   },
+   "HUANG DOP": {
+    "max_cells": 9056,
+    "day_max": 3.0,
+    "mu_d0_4": 0.255,
+    "DIP_d2": 0.0,
+    "PC_end": 0.0142,
+    "Ppmol_cell_end": 0.551
+   }
+  },
+  "batch_fit": {
+   "WANG LCHP": {
+    "max_cells": 49263,
+    "day_max": 10.0,
+    "mu_d0_4": 0.204,
+    "DIP_d2": 34.337,
+    "PC_end": 0.0214,
+    "Ppmol_cell_end": 0.831
+   },
+   "WANG LCLP": {
+    "max_cells": 13766,
+    "day_max": 5.0,
+    "mu_d0_4": 0.205,
+    "DIP_d2": 1.76,
+    "PC_end": 0.0172,
+    "Ppmol_cell_end": 0.666
+   },
+   "HUANG DIP": {
+    "max_cells": 8136,
+    "day_max": 5.0,
+    "mu_d0_4": 0.218,
+    "DIP_d2": 1.396,
+    "PC_end": 0.0169,
+    "Ppmol_cell_end": 0.657
+   },
+   "HUANG DOP": {
+    "max_cells": 8244,
+    "day_max": 5.0,
+    "mu_d0_4": 0.224,
+    "DIP_d2": 0.0,
+    "PC_end": 0.0169,
+    "Ppmol_cell_end": 0.656
+   }
+  }
+ }
+}

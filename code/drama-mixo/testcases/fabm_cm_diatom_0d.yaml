@@ -1,0 +1,139 @@
+# 0-D testbed for drama_mixo/mixoplankton: constitutive mixoplankton with silicate (mixotrophic diatom).
+# Run with light, e.g.:  python run_0d.py fabm_cm_diatom_0d.yaml 30 20 --par 60
+# Prey are non-growing ERSEM pelagic_base pools (as in the DRAMA protist testbed,
+# Flynn & Mitra DRAMA v4 section 7). No air-sea exchange, so C, N and P are closed.
+check_conservation: true
+instances:
+  Z:
+    long_name: mixotrophic diatom (DRAMA CM with silicate)
+    model: drama_mixo/mixoplankton
+    parameters:
+      trophic_type: 1          # 1: constitutive mixoplankton (osmo + phago + phototrophy)
+      use_osmotrophy: true
+      use_Si: true             # silicate uptake and Si status, as DRAMA_primary_producer
+      SiCopt: 0.1
+      SiCo: 0.02
+      SiCm: 0.2
+      Um: 0.8                  # d-1 at Topt
+      RelUmPS: 0.8             # phototrophy alone supports 80% of Um
+      RubuK: 0.4               # phototrophy repression (K=0.4: same priority as predation)
+      PreduK_p1: 0.4
+      PreduK_p2: 0.4
+      uB1c_O2: 0.1
+      Topt: 20.0
+      Tlow: 8.0
+      nprey: 2
+      CRi_p1: 0.01             # (gC gC-1 d-1)/(mgC m-3)
+      CRi_p2: 0.005
+      AEm_p1: 0.8
+      AEo_p1: 0.5
+      AEm_p2: 0.8
+      AEo_p2: 0.5
+      c0: 0.01
+      urB1_O2: 0.1
+    initialization:
+      c: 15.0
+      metc: 4.0
+      psapp: 1.0
+      chl: 0.3                 # Chl:C 0.015
+      s: 0.0712                # 20 mgC * 0.1 gSi/gC / 28.09
+      n: 0.214                 # 20 mgC * 0.15 gN/gC / 14.0067
+      p: 0.0129                # 20 mgC * 0.02 gP/gC / 30.97
+    coupling:
+      prey1: B1
+      prey2: P1
+      N1p: N1/p
+      N4n: N4/n
+      N3n: N3/n
+      N5s: N5/s
+      R1c: R1/c
+      R1n: R1/n
+      R1p: R1/p
+      R2c: R2/c
+      RPc: RP/c
+      RPn: RP/n
+      RPp: RP/p
+      RPs: RP/s
+      O2o: O2/o
+      O3c: O3/c
+  B1:
+    long_name: prey 1 (bacteria-like, static)
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 30.0
+      n: 0.43                  # N:C 0.2 g/g
+      p: 0.029                 # P:C 0.03 g/g
+  P1:
+    long_name: prey 2 (algae-like, static)
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 30.0
+      n: 0.32                  # N:C 0.15 g/g
+      p: 0.015                  # P:C 0.015 g/g
+  N1:
+    model: ersem/pelagic_base
+    parameters:
+      composition: p
+    initialization:
+      p: 0.4
+  N3:
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+    initialization:
+      n: 20.0
+  N5:
+    model: ersem/pelagic_base
+    parameters:
+      composition: s
+    initialization:
+      s: 5.0
+  N4:
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+    initialization:
+      n: 1.0
+  R1:
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 50.0
+      n: 0.5
+      p: 0.03
+  R2:
+    model: ersem/pelagic_base
+    parameters:
+      composition: c
+    initialization:
+      c: 20.0
+  RP:
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnps
+    initialization:
+      c: 10.0
+      n: 0.1
+      p: 0.006
+      s: 0.0
+  O2:
+    model: ersem/oxygen
+    parameters:
+      iswO2: 2
+    initialization:
+      o: 300.0
+  O3:
+    model: ersem/carbonate
+    parameters:
+      iswCO2: 1
+      iswASFLUX: 0
+      iswtalk: 5
+      pHscale: 1
+    initialization:
+      c: 2130.0
+      TA: 2300.0

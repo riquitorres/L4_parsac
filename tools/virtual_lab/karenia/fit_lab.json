@@ -1,0 +1,71 @@
+{
+ "params": {
+  "Topt": 25.0,
+  "Um": 1.6162056502069786,
+  "alpha": 1.0134863585842839e-05,
+  "Ea": 0.6071316900894926,
+  "EH": 4.315980150285822,
+  "Tlow": 11.77991069647344,
+  "ChlCm": 0.03859553127783645,
+  "KtNO3": 42.14710803390239,
+  "KtNO3o": 11.494665827427925,
+  "KtP": 57.42586741284773,
+  "KtPo": 12.761303869521718
+ },
+ "constraints": [
+  {
+   "constraint": "T 5",
+   "target": 0.0,
+   "sd": 0.1,
+   "model": -0.081
+  },
+  {
+   "constraint": "T 10",
+   "target": 0.1,
+   "sd": 0.08,
+   "model": 0.154
+  },
+  {
+   "constraint": "T 25",
+   "target": 0.73,
+   "sd": 0.03,
+   "model": 0.776
+  },
+  {
+   "constraint": "T 30",
+   "target": 0.35,
+   "sd": 0.15,
+   "model": 0.366
+  },
+  {
+   "constraint": "I 10",
+   "target": 0.0,
+   "sd": 0.05,
+   "model": -0.019
+  },
+  {
+   "constraint": "I 110",
+   "target": 0.657,
+   "sd": 0.05,
+   "model": 0.668
+  },
+  {
+   "constraint": "I 400",
+   "target": 0.73,
+   "sd": 0.05,
+   "model": 0.743
+  },
+  {
+   "constraint": "NO3 0.68 uM (mu/mu_max)",
+   "target": 0.5,
+   "sd": 0.05,
+   "model": 0.483
+  },
+  {
+   "constraint": "PO4 0.145 uM (mu/mu_max)",
+   "target": 0.5,
+   "sd": 0.05,
+   "model": 0.489
+  }
+ ]
+}

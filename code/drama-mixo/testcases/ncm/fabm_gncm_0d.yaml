@@ -1,0 +1,148 @@
+# 0-D testbed: generalist non-constitutive mixoplankton (drama_mixo trophic_type 2, e.g. Strombidium).
+# Kleptoplasts from an algal prey (P2, kret_p2 > 0), none from bacteria-like prey (B1).
+# Run: python run_ncm.py fabm_gncm_0d.yaml
+check_conservation: true
+instances:
+  Z:
+    long_name: generalist NCM (DRAMA)
+    model: drama_mixo/mixoplankton
+    parameters:
+      trophic_type: 2
+      use_osmotrophy: true
+      Um: 1.0
+      RelUmPS: 0.5             # kleptoplasts alone support at most half of Um
+      Topt: 20.0
+      Tlow: 8.0
+      nprey: 2
+      CRi_p1: 0.002            # bacteria-like prey: low capture
+      CRi_p2: 0.01             # algal prey
+      kret_p1: 0.0
+      kret_p2: 0.3             # 30 % of ingested algal plastids retained
+      k_syn: 0.0               # GNCM: no own synthesis
+      kDth: 0.5                # kleptoplast half-life ~1.4 d at Topt
+      ncm_nut: 0               # no inorganic N and P uptake
+      ChlCm: 0.02
+      c0: 0.01
+    initialization:
+      c: 15.0
+      metc: 4.0
+      psapp: 0.05
+      chl: 0.02
+      n: 0.214
+      p: 0.0129
+    coupling:
+      prey1: B1
+      prey2: P2
+      N1p: N1/p
+      N4n: N4/n
+      N3n: N3/n
+      R1c: R1/c
+      R1n: R1/n
+      R1p: R1/p
+      R2c: R2/c
+      RPc: RP/c
+      RPn: RP/n
+      RPp: RP/p
+      RPs: RP/s
+      O2o: O2/o
+      O3c: O3/c
+  P2:
+    long_name: algal prey - DRAMA phototroph, drama_mixo trophic_type 1 without prey or osmotrophy (has psapp and chl)
+    model: drama_mixo/mixoplankton
+    parameters:
+      trophic_type: 1
+      nprey: 0
+      use_osmotrophy: false
+      Um: 1.0
+      RelUmPS: 1.0
+      ChlCm: 0.03
+      Topt: 20.0
+      Tlow: 8.0
+      c0: 0.01
+    initialization:
+      c: 22.500
+      metc: 6.000
+      psapp: 1.500
+      chl: 0.4500
+      n: 0.3213
+      p: 0.01937
+    coupling:
+      N1p: N1/p
+      N4n: N4/n
+      N3n: N3/n
+      R1c: R1/c
+      R1n: R1/n
+      R1p: R1/p
+      R2c: R2/c
+      RPc: RP/c
+      RPn: RP/n
+      RPp: RP/p
+      RPs: RP/s
+      O2o: O2/o
+      O3c: O3/c
+  B1:
+    long_name: bacteria-like prey (static, no plastids)
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 30.0
+      n: 0.43                  # N:C 0.2 g/g
+      p: 0.029                 # P:C 0.03 g/g
+  N1:
+    model: ersem/pelagic_base
+    parameters:
+      composition: p
+    initialization:
+      p: 0.4
+  N3:
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+    initialization:
+      n: 10.0
+  N4:
+    model: ersem/pelagic_base
+    parameters:
+      composition: n
+    initialization:
+      n: 1.0
+  R1:
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnp
+    initialization:
+      c: 50.0
+      n: 0.5
+      p: 0.03
+  R2:
+    model: ersem/pelagic_base
+    parameters:
+      composition: c
+    initialization:
+      c: 20.0
+  RP:
+    model: ersem/pelagic_base
+    parameters:
+      composition: cnps
+    initialization:
+      c: 10.0
+      n: 0.1
+      p: 0.006
+      s: 0.0
+  O2:
+    model: ersem/oxygen
+    parameters:
+      iswO2: 2
+    initialization:
+      o: 300.0
+  O3:
+    model: ersem/carbonate
+    parameters:
+      iswCO2: 1
+      iswASFLUX: 0
+      iswtalk: 5
+      pHscale: 1
+    initialization:
+      c: 2130.0
+      TA: 2300.0

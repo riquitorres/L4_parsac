@@ -1,0 +1,30 @@
+# Heterotrophic dinoflagellate growth vs prey concentration (prey in mg C m-3 = ug C L-1 = ng C mL-1; mu in d-1).
+# kind: raw = data point; derived = point implied by published summary values (threshold mu=0; saturation ~0.9 mu_max; mu_max at high prey)
+# Menden-Deuer et al. 2005 AME 41:145, data PANGAEA doi:10.1594/PANGAEA.823773 (12 C, 30 umol light, prey Ditylum brightwellii;
+#   prey biomass in the dataset divided by 1000 to match the paper's ug C L-1 range)
+# Kim & Jeong 2004 MEPS 280:85 (prey Prorocentrum minimum; temperature not in the abstract: 20 C assumed, Jeong-lab standard)
+source,species,genus,prey,T,prey_C,mu,kind,sd
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,385.2,0.198,raw,0.05
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,283.3,0.206,raw,0.05
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,98.1,0.180,raw,0.05
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,44.4,0.192,raw,0.05
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,24.1,0.026,raw,0.05
+MD2005,Protoperidinium depressum,Protoperidinium,diatom,12,0.5,-0.05,derived,0.05
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,1031.7,0.279,raw,0.08
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,233.7,0.318,raw,0.08
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,178.2,0.198,raw,0.08
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,35.6,0.195,raw,0.08
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,11.9,0.121,raw,0.08
+MD2005,Protoperidinium excentricum,Protoperidinium,diatom,12,3.96,0.039,raw,0.08
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,600.0,0.559,raw,0.25
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,580.6,0.463,raw,0.25
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,58.3,1.099,raw,0.25
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,46.2,0.217,raw,0.25
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,2.43,0.060,raw,0.25
+MD2005,Protoperidinium conicum,Protoperidinium,diatom,12,2.43,-0.029,raw,0.25
+KJ2004,Gyrodinium spirale,Gyrodinium,dino,20,23,0.0,derived,0.08
+KJ2004,Gyrodinium spirale,Gyrodinium,dino,20,80,0.71,derived,0.1
+KJ2004,Gyrodinium spirale,Gyrodinium,dino,20,300,0.79,derived,0.1
+KJ2004,Gyrodinium dominans,Gyrodinium,dino,20,15,0.0,derived,0.08
+KJ2004,Gyrodinium dominans,Gyrodinium,dino,20,150,1.02,derived,0.12
+KJ2004,Gyrodinium dominans,Gyrodinium,dino,20,500,1.13,derived,0.12

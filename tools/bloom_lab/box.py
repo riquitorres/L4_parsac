@@ -48,9 +48,12 @@ def make_yaml(variant, group, params=None, station="L4"):
 
 
 class Box:
-    def __init__(self, variant, group, forcing, light="PARml", params=None, station="L4", dt=600.):
+    def __init__(self, variant, group, forcing, light="PARml", params=None, station="L4", dt=600., yaml_file=None,
+                 hold=None):
+        """yaml_file: a ready 0-D yaml (e.g. a group that is not in the variant, built by the caller) instead of
+        make_yaml(variant, group, params). hold: {state name: pd.Series} pools (e.g. prey) relaxed like the nutrients."""
         self.group, self.dt, self.light = group, dt, light
-        self.yaml = make_yaml(variant, group, params, station)
+        self.yaml = Path(yaml_file) if yaml_file else make_yaml(variant, group, params, station)
         cwd = os.getcwd(); os.chdir(self.yaml.parent)
         try:
             import contextlib, io
@@ -76,6 +79,8 @@ class Box:
         self.init = self.m.state.copy()
         self.forcing = forcing
         self.nuts = {k: read_obs(f, station) for k, f in NUTS.items()}
+        self.nuts.update(hold or {})
+        self.inut.update({self.names.index(k): k for k in (hold or {})})
 
     def run(self, t0, t1, c0, loss=0.0, tau_nut=1.0):
         """Run from t0 to t1 with group total C (c+metc+psapp) c0 at t0; daily means of total group C and of the

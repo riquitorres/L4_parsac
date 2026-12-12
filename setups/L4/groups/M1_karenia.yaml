@@ -1,0 +1,84 @@
+# M1: constitutive mixoplankton (CM), Karenia mikimotoi and Karlodinium veneficum (L4 microscopy, mean 5.1 mg C m-3,
+# 13 % of microscopy carbon; peak August, biomass-weighted 10 m temperature 15.4 C).
+# drama_mixo/mixoplankton trophic_type 1. First guess from the literature (2026-12-12), before the virtual-lab fit:
+#   Yamaguchi (1994, thesis; with Yamaguchi & Honjo 1989): growth 10-30 C, maximum ~1.0 div/d (mu 0.69 d-1) at 25 C
+#     and 25 psu; growth from 10 and saturated at 110 umol photons m-2 s-1; Monod Ks N 0.58-0.78 uM, P 0.14-0.15 uM;
+#     minimum cell quotas N 3.7-4.0, P 0.23-0.35 pmol/cell; in situ 0.12-0.52 div/d
+#   Gentien (1998), Li et al. (2019, Harmful Algae 90:101702): temperature 4-30 C, salinity 9-35
+#   Lam et al. (2022, J Mar Sci Eng 10:1236): optimum salinity 30 for three strains (22 C, 50 umol photons)
+#   Zhang et al. (2011, 2013), Ok et al. (2023, Algae 38:39): feeds (bacteria-size particles, Isochrysis, the cryptophyte
+#     Teleaulax); growth benefit not quantified -> phagotrophy as a back-up (PreduK > RubuK), low capture rates
+# Prey: 1 B1 (bacteria), 2 P5 (Synechococcus). A cryptophyte group can be added as prey 3.
+M1:
+  long_name: CM mixoplankton (Karenia mikimotoi)
+  model: drama_mixo/mixoplankton
+  parameters:
+    trophic_type: 1
+    use_osmotrophy: true
+    use_salinity: true
+    # growth and temperature
+    Um: 0.37                  # d-1, L4 default: slow strains (fit to Wang et al. 2019 batch cultures; cf. Lam et al. 2022,
+                             # Huang et al. 2021, L4 in situ 0.08-0.36 d-1). Fast Japanese strain (Yamaguchi & Honjo 1989): 1.62
+    Topt: 25.0
+    Ea: 0.607
+    EH: 4.32
+    Tlow: 11.8               # growth from ~10 C
+    RelUmPS: 1.0             # grows phototrophically at ~Um (cultures are autotrophic)
+    # light (fitted: growth from ~10, saturated at ~110 umol photons m-2 s-1)
+    alpha: 1.013e-05
+    ChlCm: 0.0386
+    ChlCo: 0.005
+    # salinity: optimum 25-30 (Lam et al. 2022: 30), range 9-35 in cultures but common in oceanic water; Smax 45 keeps L4 (35) off the cliff
+    Sopt: 30.0
+    Smin: 3.0                # sigmoid: Smin 3 gives growth from ~12 psu (Yamaguchi: 15-30; survives 9)
+    Smax: 45.0
+    # nutrients (mg m-3): Ks N 0.58-0.78 uM = 8-11 mg N m-3; Ks P 0.14-0.15 uM = 4.3-4.6 mg P m-3
+    KtNH4: 8.0
+    KtNH4o: 2.0
+    KtNO3: 42.1
+    KtNO3o: 11.5
+    KtP: 57.4
+    KtPo: 12.8
+    # P quotas (g P/g C) from batch cultures (tools/virtual_lab/karenia/fit_batch.py): PCo fitted to the P-limited yield
+    # of Wang et al. 2019 (4.67 uM PO4 -> 1.3e4 cells/mL); 0.0142 = 0.57 pmol P per 100 pmol C cell, cf. Huang et al. 2021
+    # minimum POP 0.53 pmol/cell; PCm from Huang's maximum POP (1.53 pmol/cell at 80-135 pmol C)
+    PCo: 0.017                # slow-strain fit (fast-strain set: 0.0142)
+    PCopt: 0.025
+    PCm: 0.04
+    # alkaline phosphatase: P-stressed cells hydrolyse labile DOP (Huang et al. 2021: growth on ATP, R5P, cAMP as good
+    # as or better than on phosphate)
+    use_APase: true
+    relDOP: 1.0
+    # phototrophy first, feeding as back-up
+    RubuK: 0.4
+    nprey: 2
+    CRi_p1: 0.0005           # bacteria
+    CRi_p2: 0.002            # Synechococcus
+    PreduK_p1: 0.8
+    PreduK_p2: 0.8
+    Dtho: 0.01
+    # pH: the drama_mixo defaults (pHopt 8.4, DthpH 2 d-1) make seawater pH (~8.0-8.1) suboptimal; as the cells' health
+    # index falls (P or C stress) the tolerated pH window narrows and pH mortality reaches ~2 d-1. Values of v4 P41:
+    pHopt: 8.0
+    DthpH: 0.05
+    c0: 0.005
+  initialization:
+    c: 0.75
+    metc: 0.2
+    psapp: 0.05
+    Chl: 0.015
+    n: 0.0107
+    p: 0.00065
+  coupling:
+    prey1: B1
+    prey2: P5
+    RP: R6
+    N1p: N1/p
+    N3n: N3/n
+    N4n: N4/n
+    R1c: R1/c
+    R1n: R1/n
+    R1p: R1/p
+    R2c: R2/c
+    O2o: O2/o
+    O3c: O3/c

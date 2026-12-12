@@ -13,8 +13,8 @@ has a `trophic_type` switch:
 |---|---|---|---|
 | 0 | protozooplankton | osmotrophy + phagotrophy | **implemented** |
 | 1 | constitutive mixoplankton (CM) | + innate phototrophy | **implemented** |
-| 2 | generalist NCM (GNCM) | + acquired phototrophy | stops with an error |
-| 3 | plastidic specialist NCM (pSNCM) | + acquired phototrophy (special prey) | stops with an error |
+| 2 | generalist NCM (GNCM) | + acquired phototrophy (kleptoplasts from any prey) | **implemented** (2026-12-12, testing) |
+| 3 | plastidic specialist NCM (pSNCM) | + acquired phototrophy (special prey, plastid maintenance) | **implemented** (2026-12-12, testing) |
 | 4 | endosymbiotic specialist NCM (eSNCM) | | stops with an error |
 
 Differences from `DRAMA_primary_producer` (PhytoDRAMA) are logged in
@@ -131,6 +131,33 @@ for `N3n` and PAR.
 
 Example: `testcases/fabm_cm_0d.yaml`.
 
+## Non-constitutive mixoplankton (trophic_type 2 GNCM, 3 pSNCM)
+
+Kleptoplasty in DRAMA terms, translated from Leles et al. (2018, J Plankton Res; `su_mixo`, which kept stolen
+chlorophyll in the food vacuole with a fixed photosynthetic rate). NCM types use the CM state variables `psapp`
+and `chl`, but these hold plastids taken from prey:
+
+- **Retention:** for each prey with `kret_p<i>` > 0 a fraction `kret_p<i>` of the ingested prey photosystem C
+  (`psapp`) and Chl is kept, times `max(0, 1 - Chl:C/ChlCm)` so that retention stops when the cell is full.
+  The prey must be a `drama_primary_producer` or a phototrophic `drama_mixo` instance (coupled to its `psapp`
+  and `Chl`). Retained photosystem C bypasses digestion; prey N and P are digested in full. Diagnostics
+  `retPS`, `retChl`, `retPSspec`.
+- **Synthesis:** the CM synthesis of PMC and Chl times `k_syn` (default 0 for GNCM, 0.2 for pSNCM). With
+  `syn_mem` > 0 (pSNCM default 10 d) synthesis also needs a capacity acquired with prey (the kleptokaryon of
+  *Mesodinium*): state variable `kk` (mg C m-3, an index outside the C budget) gains the retained photosystem C,
+  is lost at `1/syn_mem` and diluted by growth; `k_syn` is scaled by `f_syn = (kk:C)/(kk:C + synK)`.
+- **Loss:** kleptoplast PMC and Chl are lost at `kDth` d-1 (times the RuBisCO Q10 factor; default 0.5 GNCM,
+  0.05 pSNCM). Lost PMC goes to MC (fraction `f_rec`, default 0.5) and R2c. Diagnostic `klossPS`.
+- **Photosynthesis:** as the CM (PMC sets PSmax, Chl:C the light response). A GNCM without plastids is a
+  protozooplankter.
+- **Inorganic nutrients:** `ncm_nut` 0 none (GNCM default), 1 NH4 and DIP, 2 also NO3 (pSNCM default), scaled
+  by the plastid status `PlastCon = min(1, PMC/PMCopt)`.
+- **Health index:** the larger of CCu (protozooplankton) and the phototroph index; N- and P-status mortality
+  default to 0 as for protozooplankton.
+
+Testbeds: `testcases/ncm/` (`fabm_gncm_0d.yaml`, `fabm_gncm_noklepto_0d.yaml`, `fabm_psncm_0d.yaml`,
+`run_ncm.py`: light, dark and prey-removal scenarios with C, N, P conservation). See `testcases/ncm/README.md`.
+
 ## Silicate option (`use_Si`, e.g. mixotrophic diatoms)
 
 `use_Si: true` adds the state variable `s` (organism Si, mmol Si/m3) and a
@@ -162,8 +189,8 @@ One small difference from PhytoDRAMA:
 Example: `testcases/fabm_cm_diatom_0d.yaml`.
 
 Not included yet: DFAA uptake/leak, N2 fixation, allelopath production and
-the temperature-dependent P quota (PCoptT) of PhytoDRAMA; GNCM/pSNCM/eSNCM
-(acquired phototrophy), encounter-based capture (swCI=2), cannibalism,
+the temperature-dependent P quota (PCoptT) of PhytoDRAMA; eSNCM
+(endosymbionts), encounter-based capture (swCI=2), cannibalism,
 motility-based encounter, and cell size/division.
 
 ## Testing

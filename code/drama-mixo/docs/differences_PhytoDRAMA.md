@@ -89,3 +89,4 @@ different, now the same.
 | 2026-11-30 | 6bc5544 | Added N/P-status mortality and optional vertical movement (both rows to "aligned"); basal-mortality and vertical-movement-default differences added to section 2. |
 | 2026-11-30 | 8a583aa | Fixed in PhytoDRAMA (`git_phase4`): `Dtho` no longer inside the max (basal mortality was applied twice). Row moved to "aligned". |
 | 2026-12-01 | 848e6b2 | Optional `DOMupNP` (default true: unchanged). DOC-uptake rows updated (positive feedback with N-rich DOM; AR term in the uptake potential). WE12 seasonal and DOM-pulse testcase `lake_erie_P4/run_P4_seasons.py`. |
+| 2026-12-12 | (l4-e1-parsac) | Non-constitutive types (trophic_type 2, 3): kleptoplast retention, `k_syn`, `kDth`, `kk` capacity, `ncm_nut`. Health index for NCM = max(CCu, phototroph index); N/P-status mortality default 0 for NCM. No change for trophic_type 0 and 1. |

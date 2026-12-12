@@ -9,8 +9,9 @@
 !   trophic_type = 0  protozooplankton (osmotrophy + phagotrophy)   <- implemented
 !   trophic_type = 1  constitutive mixoplankton (CM)                 <- implemented
 !                     (osmotrophy + phagotrophy + innate phototrophy)
-!   trophic_type = 2  generalist non-constitutive (GNCM)             <- not yet
-!   trophic_type = 3  plastidic specialist non-constitutive (pSNCM)  <- not yet
+!   trophic_type = 2  generalist non-constitutive (GNCM)             <- implemented
+!   trophic_type = 3  plastidic specialist non-constitutive (pSNCM)  <- implemented
+!                     (osmotrophy + phagotrophy + acquired phototrophy)
 !   trophic_type = 4  endosymbiotic specialist non-constitutive      <- not yet
 !
 ! State variables (variable C:N:P, as needed later for the mixotroph types):
@@ -18,7 +19,7 @@
 !   metc metabolite carbon, MC                   mg C/m^3
 !   n    organism nitrogen                       mmol N/m^3
 !   p    organism phosphorus                     mmol P/m^3
-! and, for phototrophic types (trophic_type 1):
+! and, for phototrophic types (trophic_type 1, 2, 3):
 !   psapp photosystem (RuBisCO etc.) carbon, PMC mg C/m^3  (sets Pmax)
 !   chl   chlorophyll a                          mg Chl/m^3
 ! Total protist C = c + metc + psapp.
@@ -40,6 +41,16 @@
 ! repression curves: RubuK/RubuH for photosystem synthesis and
 ! PreduK_p/PreduH_p for predation (DRAMA v4 Fig. 4.7; K=0.4 similar priority,
 ! larger K = more repressed, i.e. only used when C status is lower).
+! Non-constitutive mixoplankton (trophic_type 2, 3; kleptoplasty): psapp and chl hold
+! plastids retained from prey instead of synthesised ones. A fraction kret_p<i> of the
+! photosystem C and Chl of each ingested prey is retained (stopping as Chl:C -> ChlCm);
+! retained photosystem C bypasses digestion (prey N and P are digested in full).
+! Synthesis of PMC and Chl is the CM term times k_syn (0: GNCM; > 0: a pSNCM that
+! maintains its plastids). Kleptoplasts are lost at kDth (d-1, times the RuBisCO Q10
+! factor); lost PMC goes to MC (fraction f_rec) or R2c. Photosynthesis is as the CM.
+! Inorganic nutrient uptake (ncm_nut: 0 none, 1 NH4 and DIP, 2 also NO3) is scaled by
+! plastid status min(1, PMC/PMCopt). Mechanism from Leles et al. (2018, J Plankton Res,
+! su_mixo code: steal, mFChl, DChl), recast in DRAMA terms.
 ! Optional light-dependent phagotrophy (phagoE_dep > 0, phototrophic types):
 ! predation is additionally scaled by a Hill function of the 1-day running
 ! mean PAR, so that an obligately phototrophic mixotroph keeps feeding at night
@@ -84,6 +95,7 @@ module drama_mixo_mixoplankton
       ! Prey coupling
       type (type_model_id),      allocatable, dimension(:) :: id_prey
       type (type_dependency_id), allocatable, dimension(:) :: id_preyc, id_preyn, id_preyp, id_preys, id_preyalloc
+      type (type_dependency_id), allocatable, dimension(:) :: id_preypsapp, id_preychl   ! kleptoplasty (NCM)
 
       ! External pools
       type (type_state_variable_id) :: id_O3c, id_O2o, id_TA
@@ -105,14 +117,18 @@ module drama_mixo_mixoplankton
       type (type_diagnostic_variable_id), allocatable, dimension(:) :: id_fpreyc
       ! Phototrophy diagnostics
       type (type_diagnostic_variable_id) :: id_ChlC, id_PMC, id_PSmax, id_Cfix, id_Pinh, id_PSappCon
+      type (type_diagnostic_variable_id) :: id_upDOP
       type (type_diagnostic_variable_id) :: id_upNH4, id_upNO3, id_upP, id_recN, id_recP, id_AnaCO2, id_frac_phot
       type (type_diagnostic_variable_id) :: id_PARdmean_diag, id_phagoEcon
+      ! Kleptoplasty diagnostics (NCM)
+      type (type_diagnostic_variable_id) :: id_retPS, id_retChl, id_klossPS, id_PlastCon, id_retPSspec, id_fsyn
+      type (type_state_variable_id)      :: id_kk   ! plastid-maintenance capacity acquired with prey (pSNCM)
       ! Silicate diagnostics
       type (type_diagnostic_variable_id) :: id_SiC, id_SiCu, id_upSi, id_upSiCon
 
       ! Configuration
       integer  :: trophic_type
-      logical  :: use_osmotrophy, use_salinity, phototrophic, use_Si, DOMupNP
+      logical  :: use_osmotrophy, use_salinity, phototrophic, is_ncm, use_Si, DOMupNP
       integer  :: nprey
 
       ! Growth, quotas and respiration
@@ -151,6 +167,13 @@ module drama_mixo_mixoplankton
       real(rk) :: RelUmNO3, NO3Copt, NO3Cm, PCoNCopt, PCoNCm, KiN, HiN, KdN, HdN
       real(rk) :: KtNO3, KtNO3o, RelUmNH4, KtNH4, KtNH4o
       real(rk) :: KdP, HdP, KiP, HiP, KtP, KtPo
+      logical  :: use_APase
+      real(rk) :: relDOP
+
+      ! Kleptoplasty (trophic_type 2, 3)
+      real(rk), allocatable :: kret_p(:)
+      real(rk) :: k_syn, kDth, f_rec, PMCopt, syn_mem, synK
+      integer  :: ncm_nut
 
       ! Silicate (use_Si); names and defaults as DRAMA_primary_producer
       real(rk) :: SiCopt, SiCm, SiCo, KtSi, KSi, HSi, betaSi, DthSiCu, DthSiCuH
@@ -176,9 +199,13 @@ contains
 
       call self%get_parameter(self%trophic_type, 'trophic_type', '', &
          'protist functional type (0: protozooplankton, 1: CM, 2: GNCM, 3: pSNCM, 4: eSNCM)', default=protozooplankton, minimum=0, maximum=4)
-      if (self%trophic_type > constitutive_mixo) call self%fatal_error('initialize', &
-         'only trophic_type=0 (protozooplankton) and 1 (constitutive mixoplankton) are implemented so far.')
-      self%phototrophic = self%trophic_type == constitutive_mixo
+      if (self%trophic_type == endosymbiotic_sncm) call self%fatal_error('initialize', &
+         'trophic_type=4 (endosymbiotic specialist NCM) is not implemented yet.')
+      self%phototrophic = self%trophic_type >= constitutive_mixo
+      self%is_ncm = self%trophic_type == generalist_ncm .or. self%trophic_type == plastidic_sncm
+      ! kleptoplasty defaults for types without it (read below for trophic_type 2, 3)
+      self%k_syn = 1._rk; self%kDth = 0._rk; self%f_rec = 0._rk; self%ncm_nut = 2; self%PMCopt = 0._rk
+      self%syn_mem = 0._rk; self%synK = 0._rk
 
       call self%get_parameter(self%use_osmotrophy, 'use_osmotrophy', '', 'enable uptake of labile DOM (osmotrophy)', default=.true.)
       call self%get_parameter(self%use_salinity,   'use_salinity',   '', 'use salinity regulation of growth', default=.false.)
@@ -280,11 +307,11 @@ contains
       call self%get_parameter(self%Dtho,    'Dtho',    'd-1', 'background mortality', default=0.01_rk)
       call self%get_parameter(self%DthCCu,  'DthCCu',  'd-1', 'mortality when CCu = 0', default=0.1_rk)
       call self%get_parameter(self%DthCCuH, 'DthCCuH', '-',   'shape of CCu-linked mortality', default=10._rk)
-      ! N- and P-status mortality as DRAMA_primary_producer (default 0.05 d-1 for phototrophic types);
+      ! N- and P-status mortality as DRAMA_primary_producer (default 0.05 d-1 for constitutive phototrophs);
       ! DRAMA_zooplankton has none, so the default is 0 for protozooplankton
-      call self%get_parameter(self%DthNCu,  'DthNCu',  'd-1', 'mortality when NCu = 0', default=merge(0.05_rk, 0._rk, self%phototrophic))
+      call self%get_parameter(self%DthNCu,  'DthNCu',  'd-1', 'mortality when NCu = 0', default=merge(0.05_rk, 0._rk, self%phototrophic .and. .not. self%is_ncm))
       call self%get_parameter(self%DthNCuH, 'DthNCuH', '-',   'shape of NCu-linked mortality', default=10._rk)
-      call self%get_parameter(self%DthPCu,  'DthPCu',  'd-1', 'mortality when PCu = 0', default=merge(0.05_rk, 0._rk, self%phototrophic))
+      call self%get_parameter(self%DthPCu,  'DthPCu',  'd-1', 'mortality when PCu = 0', default=merge(0.05_rk, 0._rk, self%phototrophic .and. .not. self%is_ncm))
       call self%get_parameter(self%DthPCuH, 'DthPCuH', '-',   'shape of PCu-linked mortality', default=10._rk)
       call self%get_parameter(self%DthT,    'DthT',    'd-1', 'mortality at high temperature when Treg = 0', default=5._rk)
       call self%get_parameter(self%DthTH,   'DthTH',   '-',   'shape of high-T mortality', default=5._rk)
@@ -348,9 +375,35 @@ contains
          call self%get_parameter(self%KtP,      'KtP',      'mgP m-3', 'Kt for DIP transport', default=PMass)
          call self%get_parameter(self%KtPo,     'KtPo',     'mgP m-3', 'minimum Kt for DIP under full de-repression', default=3.1_rk)
          call self%get_parameter(self%KiP,      'KiP',      '-', 'K for increase in DIP affinity', default=0.25_rk)
+         call self%get_parameter(self%use_APase, 'use_APase', '', &
+            'hydrolyse labile DOP (R1p) by alkaline phosphatase, induced by P stress, as a second P source', default=.false.)
+         call self%get_parameter(self%relDOP,   'relDOP',   '-', &
+            'affinity for R1p relative to DIP at full induction (APase is induced linearly as P:C falls from PCopt to PCo)', &
+            default=1._rk, minimum=0._rk)
          call self%get_parameter(self%HiP,      'HiP',      '-', 'H for increase in DIP affinity', default=4._rk)
          call self%get_parameter(self%KdP,      'KdP',      '-', 'K for decrease in DIP transport potential', default=1._rk)
          call self%get_parameter(self%HdP,      'HdP',      '-', 'H for decrease in DIP transport potential', default=4._rk)
+         ! Kleptoplasty (non-constitutive types)
+         if (self%is_ncm) then
+            call self%get_parameter(self%k_syn,  'k_syn',  '-',   'fraction of CM synthesis of PMC and Chl kept (0: GNCM, no own synthesis)', &
+               default=merge(0._rk, 0.2_rk, self%trophic_type == generalist_ncm), minimum=0._rk, maximum=1._rk)
+            call self%get_parameter(self%kDth,   'kDth',   'd-1', 'kleptoplast (PMC and Chl) loss rate at Topt', &
+               default=merge(0.5_rk, 0.05_rk, self%trophic_type == generalist_ncm), minimum=0._rk)
+            call self%get_parameter(self%f_rec,  'f_rec',  '-',   'fraction of lost kleptoplast C recycled to MC (rest to R2c)', default=0.5_rk, minimum=0._rk, maximum=1._rk)
+            call self%get_parameter(self%ncm_nut,'ncm_nut','-',   'inorganic nutrient uptake (0: none, 1: NH4 and DIP, 2: also NO3)', &
+               default=merge(0, 2, self%trophic_type == generalist_ncm), minimum=0, maximum=2)
+            call self%get_parameter(self%PMCopt, 'PMCopt', 'gC gC-1', 'PMC:C giving full inorganic nutrient uptake capacity', default=0.05_rk, minimum=0._rk)
+            if (self%k_syn > 0._rk) then
+               ! Plastid synthesis needs prey material that the cell cannot make (e.g. the kleptokaryon of
+               ! Mesodinium). With syn_mem > 0 a capacity pool kk (mg C m-3, not part of the C budget) is filled
+               ! by retained prey photosystem C, lost at 1/syn_mem and diluted by growth (kk:C); k_syn is
+               ! scaled by f_syn = (kk:C)/(kk:C + synK). syn_mem = 0: constant k_syn (no prey needed).
+               call self%get_parameter(self%syn_mem, 'syn_mem', 'd', 'lifetime of the plastid-maintenance capacity acquired with prey (0: constant k_syn)', &
+                  default=10._rk, minimum=0._rk)
+               if (self%syn_mem > 0._rk) call self%get_parameter(self%synK, 'synK', 'gC gC-1', &
+                  'capacity kk:C giving half of k_syn', default=0.02_rk, minimum=0._rk)
+            end if
+         end if
          ! Optics
          call self%get_parameter(EPS,    'EPS',    'm^2/mg C',   'specific shortwave attenuation', default=4.e-4_rk)
          call self%get_parameter(iopABS, 'iopABS', 'm^2/mg Chl', 'specific shortwave absorption', default=8.e-3_rk)
@@ -376,6 +429,7 @@ contains
       MC0 = self%MCopt
       PMC0 = 0._rk
       if (self%phototrophic) PMC0 = 0.05_rk
+      if (self%is_ncm) PMC0 = 0.01_rk
       call self%add_constituent('c',    10._rk*(1._rk-MC0-PMC0), c0*(1._rk-MC0-PMC0))
       call self%add_constituent('metc', 10._rk*MC0,              c0*MC0)
       call self%add_constituent('n',    10._rk*self%NCopt/NMass, c0*self%NCopt/NMass)
@@ -383,7 +437,13 @@ contains
       if (self%use_Si) call self%add_constituent('s', 10._rk*self%SiCopt/SiMass, c0*self%SiCopt/SiMass)
       if (self%phototrophic) then
          call self%add_constituent('psapp', 10._rk*PMC0,               c0*PMC0)
-         call self%add_constituent('chl',   10._rk*0.5_rk*self%ChlCm,  c0*0.5_rk*self%ChlCm)
+         if (self%is_ncm) then
+            if (self%syn_mem > 0._rk) call self%register_state_variable(self%id_kk, 'kk', 'mg C/m^3', &
+               'plastid-maintenance capacity acquired with prey (index, not in the C budget)', initial_value=0._rk, minimum=0._rk)
+            call self%add_constituent('chl', 10._rk*0.1_rk*self%ChlCm, c0*0.1_rk*self%ChlCm)
+         else
+            call self%add_constituent('chl', 10._rk*0.5_rk*self%ChlCm, c0*0.5_rk*self%ChlCm)
+         end if
          call self%add_to_aggregate_variable(standard_variables%attenuation_coefficient_of_photosynthetic_radiative_flux, &
             self%id_c, scale_factor=EPS, include_background=.true.)
          call self%add_to_aggregate_variable(standard_variables%attenuation_coefficient_of_photosynthetic_radiative_flux, &
@@ -402,6 +462,8 @@ contains
       allocate(self%id_preys(self%nprey), self%id_preyalloc(self%nprey))
       allocate(self%id_IC_p(self%nprey), self%id_predCon_p(self%nprey), self%id_opAE_p(self%nprey), self%id_NxCap_p(self%nprey))
       allocate(self%id_fpreyc(self%nprey))
+      allocate(self%kret_p(self%nprey), self%id_preypsapp(self%nprey), self%id_preychl(self%nprey))
+      self%kret_p = 0._rk
       do iprey = 1, self%nprey
          write (index,'(i0)') iprey
          call self%get_parameter(self%CRi_p(iprey),    'CRi_p'//trim(index),    '(gC gC-1 d-1)/(mgC m-3)', &
@@ -425,6 +487,17 @@ contains
          call self%request_coupling_to_model(self%id_preys(iprey),     self%id_prey(iprey), standard_variables%total_silicate)
          call self%request_coupling_to_model(self%id_preyalloc(iprey), self%id_prey(iprey), total_alloc_in_pp)
 
+         if (self%is_ncm) then
+            call self%get_parameter(self%kret_p(iprey), 'kret_p'//trim(index), '-', &
+               'fraction of the photosystem C and Chl of ingested prey '//trim(index)//' retained as kleptoplasts', default=0._rk, minimum=0._rk, maximum=1._rk)
+            if (self%kret_p(iprey) > 0._rk) then
+               ! prey must have DRAMA photosystem C and Chl (drama_primary_producer or a phototrophic drama_mixo type)
+               call self%register_dependency(self%id_preypsapp(iprey), 'prey'//trim(index)//'psapp', 'mg C/m^3',   'prey '//trim(index)//' photosystem carbon')
+               call self%register_dependency(self%id_preychl(iprey),   'prey'//trim(index)//'chl',   'mg Chl/m^3', 'prey '//trim(index)//' chlorophyll')
+               call self%request_coupling_to_model(self%id_preypsapp(iprey), self%id_prey(iprey), 'psapp')
+               call self%request_coupling_to_model(self%id_preychl(iprey),   self%id_prey(iprey), 'Chl')   ! ERSEM registers chl as 'Chl'
+            end if
+         end if
          call self%register_diagnostic_variable(self%id_IC_p(iprey),      'IC_p'//trim(index),      'gC gC-1 d-1', 'C-specific ingestion of prey '//trim(index))
          call self%register_diagnostic_variable(self%id_predCon_p(iprey), 'predCon_p'//trim(index), '-', 'satiation control of predation on prey '//trim(index))
          call self%register_diagnostic_variable(self%id_opAE_p(iprey),    'opAE_p'//trim(index),    '-', 'operational assimilation efficiency for prey '//trim(index))
@@ -519,10 +592,19 @@ contains
          call self%register_diagnostic_variable(self%id_upNH4,   'upNH4',   'mmol N/m^3/d', 'uptake of external NH4')
          call self%register_diagnostic_variable(self%id_upNO3,   'upNO3',   'mmol N/m^3/d', 'uptake of external NO3')
          call self%register_diagnostic_variable(self%id_upP,     'upP',     'mmol P/m^3/d', 'uptake of external PO4')
+         call self%register_diagnostic_variable(self%id_upDOP,   'upDOP',   'mmol P/m^3/d', 'P from APase hydrolysis of labile DOP (R1p)')
          call self%register_diagnostic_variable(self%id_recN,    'recN',    'mmol N/m^3/d', 'SDA-regenerated N re-used internally')
          call self%register_diagnostic_variable(self%id_recP,    'recP',    'mmol P/m^3/d', 'SDA-regenerated P re-used internally')
          call self%register_diagnostic_variable(self%id_AnaCO2,  'AnaCO2',  'mg C/m^3/d',   'anabolic respiration for DIN assimilation')
          call self%register_diagnostic_variable(self%id_frac_phot,'frac_phot','-', 'phototrophic fraction of C acquisition (Cfix/(Cfix+digC+DOCup))')
+         if (self%is_ncm) then
+            call self%register_diagnostic_variable(self%id_retPS,   'retPS',   'mg C/m^3/d',   'prey photosystem C retained as kleptoplasts')
+            call self%register_diagnostic_variable(self%id_retChl,  'retChl',  'mg Chl/m^3/d', 'prey Chl retained as kleptoplasts')
+            call self%register_diagnostic_variable(self%id_klossPS, 'klossPS', 'mg C/m^3/d',   'kleptoplast photosystem C lost (kDth)')
+            call self%register_diagnostic_variable(self%id_PlastCon,'PlastCon','-',            'plastid status scaling inorganic nutrient uptake, min(1, PMC/PMCopt)')
+            call self%register_diagnostic_variable(self%id_retPSspec,'retPSspec','d-1',         'retained prey photosystem C per unit protist C')
+            if (self%syn_mem > 0._rk) call self%register_diagnostic_variable(self%id_fsyn, 'f_syn', '-', 'capacity (kk:C) control of plastid synthesis')
+         end if
       end if
    end subroutine initialize
 
@@ -578,6 +660,10 @@ contains
       real(rk) :: Chl_syn, Chl_deg, ChlCmOp, dChl, DthPS, DthChl
       real(rk) :: AfNO3, AfTNO3, APNO3, NO3Qt, NO3Qv, AfNH4, AfTNH4, APNH4, NH4Qt, NH4Qv
       real(rk) :: APP, PQv, PQt, AfTP, upNO3, upNH4, upP, NO3up, NH4up, DIPup, recN, recP, AnaCO2, Cacq
+      real(rk) :: R1pX, DOPup
+      ! Kleptoplasty
+      real(rk), dimension(self%nprey) :: preypsapp, preychl
+      real(rk) :: retCon, retPS, retChl, retPS_i, klossPS, klossChl, PlastCon, kkP, fsyn
       real(rk), parameter :: eps = 1.e-12_rk
 
       _LOOP_BEGIN_
@@ -624,6 +710,10 @@ contains
             PC  = self%PCopt
          end if
 
+         ! Chl:C (phototrophic types); needed before predation for the kleptoplast retention cap
+         ChlC = 0._rk
+         if (self%phototrophic .and. CtotB > eps) ChlC = max(0._rk, chlB/CtotB)
+
          ! Normalised metabolite pool and C status
          RelMC = min(1._rk, max(0._rk, (MCC-self%MCo)/(self%MCopt-self%MCo)))
          MCcon = sig_up(RelMC, self%MCconK, self%MCconH)
@@ -657,6 +747,9 @@ contains
          ! Phototrophic types: as DRAMA_primary_producer, Hlth = min(NCu, PCu, SiCu, max(CCu, Chlth)),
          ! where Chlth (C store relative to N) stays 1 while N:C <= NCopt. With CCu alone the
          ! night-time drop in C status narrows the pH tolerance until C fixation stops.
+         ! Non-constitutive types: the larger of the two indices. The phototroph index alone would remove all
+         ! pH tolerance from a plastid-poor cell feeding on N-rich prey (N:C > NCm); CCu alone stops C
+         ! fixation after a night-time drop in C status (see above).
          Hlth = CCu
          if (self%phototrophic) then
             Chlth = 1._rk
@@ -667,6 +760,7 @@ contains
                        /((1._rk-(NC-self%NCopt)/(self%NCm-self%NCopt))+0.05_rk)
             end if
             Hlth = min(NCu, PCu, SiCu, max(CCu, Chlth))
+            if (self%is_ncm) Hlth = max(CCu, Hlth)
          end if
          pHreg = get_sigmoidal(pHx, Hlth, self%pHopt, self%pHCuH, self%pHmin, self%pHmax, self%pHH, self%pHK)
          if (self%use_salinity) then
@@ -717,7 +811,20 @@ contains
             _GET_(self%id_preyp(iprey),     preyp(iprey))
             _GET_(self%id_preys(iprey),     preys(iprey))
             _GET_(self%id_preyalloc(iprey), preyalloc(iprey))
+            preypsapp(iprey) = 0._rk; preychl(iprey) = 0._rk
+            if (self%is_ncm) then
+               if (self%kret_p(iprey) > 0._rk) then
+                  _GET_(self%id_preypsapp(iprey), preypsapp(iprey))
+                  _GET_(self%id_preychl(iprey),   preychl(iprey))
+               end if
+            end if
          end do
+         preypsapp = max(preypsapp, 0._rk)
+         preychl   = max(preychl,   0._rk)
+         ! Kleptoplast retention stops as Chl:C approaches ChlCm
+         retCon = 0._rk
+         if (self%is_ncm) retCon = max(0._rk, 1._rk - ChlC/self%ChlCm)
+         retPS = 0._rk; retChl = 0._rk
          ! Convert prey to mg (total_carbon is in mmol C)
          preyc = max(preyc, 0._rk)*CMass
          preyn = max(preyn, 0._rk)*NMass
@@ -761,12 +868,16 @@ contains
             ingN  = ingN  + sprey(iprey)*preyn(iprey)
             ingP  = ingP  + sprey(iprey)*preyp(iprey)
             ingSi = ingSi + sprey(iprey)*preys(iprey)
-            digC  = digC  + opAE_p(iprey)*sprey(iprey)*preyc(iprey)
+            ! Retained prey photosystem C (kleptoplasts) bypasses digestion
+            retPS_i = retCon*self%kret_p(iprey)*sprey(iprey)*min(preypsapp(iprey), preyc(iprey))
+            retPS   = retPS  + retPS_i
+            retChl  = retChl + retCon*self%kret_p(iprey)*sprey(iprey)*preychl(iprey)
+            digC  = digC  + opAE_p(iprey)*(sprey(iprey)*preyc(iprey) - retPS_i)
             digN  = digN  + opAE_p(iprey)*sprey(iprey)*preyn(iprey)
             digP  = digP  + opAE_p(iprey)*sprey(iprey)*preyp(iprey)
          end do
          ! Voided (egested) material goes to POM
-         voidC = ingC - digC
+         voidC = ingC - digC - retPS
          voidN = ingN - digN
          voidP = ingP - digP
          ! Specific dynamic action: part of digested C, N, P is lost as CO2, NH4, PO4
@@ -809,9 +920,10 @@ contains
          ! ---------------------------------------------------------------
          ! Phototrophy and inorganic nutrient uptake (constitutive mixoplankton)
          ! ---------------------------------------------------------------
-         Cfix = 0._rk; CO2fix = 0._rk; dPSapp = 0._rk; dChl = 0._rk; ChlC = 0._rk
+         Cfix = 0._rk; CO2fix = 0._rk; dPSapp = 0._rk; dChl = 0._rk
+         klossPS = 0._rk; klossChl = 0._rk; PlastCon = 1._rk; kkP = 0._rk; fsyn = 1._rk
          PSmax = 0._rk; Pinh = 1._rk; PSappCon = 0._rk
-         NO3up = 0._rk; NH4up = 0._rk; DIPup = 0._rk; upNO3 = 0._rk; upNH4 = 0._rk; upP = 0._rk
+         NO3up = 0._rk; NH4up = 0._rk; DIPup = 0._rk; upNO3 = 0._rk; upNH4 = 0._rk; upP = 0._rk; DOPup = 0._rk
          recN = 0._rk; recP = 0._rk; AnaCO2 = 0._rk
          if (self%phototrophic) then
             _GET_(self%id_parEIR, PAR)
@@ -824,9 +936,6 @@ contains
             N3nX = max(N3nX, 0._rk)*NMass
             N4nX = max(N4nX, 0._rk)*NMass
             N1pX = max(N1pX, 0._rk)*PMass
-            if (CtotB > eps) then
-               ChlC = max(0._rk, chlB/CtotB)
-            end if
             TCalpha = self%Q10alpha**((ETW-self%Topt)/10._rk)
             TCenz   = self%Q10enz**((ETW-self%Topt)/10._rk)
 
@@ -841,6 +950,18 @@ contains
             if (PSmax < self%PSo) PSapp_syn = PSapp_syn + NPSiCu*self%RelPSm*UmOp*MCcon
             PSapp_deg = 0._rk
             if (PSmax > self%PSo) PSapp_deg = UmOp*(1._rk-NSiCu)
+            ! Non-constitutive types: own synthesis reduced to k_syn (0 = none); kleptoplast loss kDth
+            fsyn = 1._rk
+            if (self%is_ncm) then
+               if (self%syn_mem > 0._rk) then
+                  _GET_(self%id_kk, kkP)
+                  kkP = max(kkP, 0._rk)
+                  fsyn = 0._rk
+                  if (CtotB > eps .and. kkP > 0._rk) fsyn = (kkP/CtotB)/(kkP/CtotB + self%synK)
+               end if
+               PSapp_syn = self%k_syn*fsyn*PSapp_syn
+               klossPS = self%kDth*TCenz*psappP
+            end if
             dPSapp = psappB*PSapp_syn - psappP*PSapp_deg
 
             ! Light response (DRAMA PS_z_avg), photoinhibition, DIC limitation
@@ -862,6 +983,10 @@ contains
             Chl_syn = 0._rk
             if (ChlC < ChlCmOp .and. PSmax > eps) Chl_syn = self%ChlCm*UmT*NPSiCu*(1._rk-Cfix/PSmax) &
                *(1._rk-ChlC/ChlCmOp)/(1._rk-ChlC/ChlCmOp+0.05_rk)
+            if (self%is_ncm) then
+               Chl_syn  = self%k_syn*fsyn*Chl_syn
+               klossChl = self%kDth*TCenz*chlP
+            end if
             dChl = CtotB*Chl_syn - CtotP*Chl_deg
 
             ! DIN uptake potential (NO3 de-repressed at lower N:C than NH4; both modulated by P status)
@@ -877,6 +1002,21 @@ contains
             if (PC < self%PCopt) PQt = min(1._rk, (self%PCopt-PC)/(self%PCopt-self%PCo))
             AfTP = ((1._rk-sig_up(PQt, self%KiP, self%HiP))*(self%KtP-self%KtPo)+self%KtPo)*TCup
 
+            ! Non-constitutive types: inorganic uptake capacity comes with the plastids
+            if (self%is_ncm) then
+               PlastCon = 0._rk
+               if (CtotB > eps .and. self%PMCopt > 0._rk) PlastCon = min(1._rk, psappB/CtotB/self%PMCopt)
+               if (self%ncm_nut == 0) then
+                  APNH4 = 0._rk; APP = 0._rk
+               else
+                  APNH4 = APNH4*PlastCon; APP = APP*PlastCon
+               end if
+               if (self%ncm_nut < 2) then
+                  APNO3 = 0._rk
+               else
+                  APNO3 = APNO3*PlastCon
+               end if
+            end if
             ! SDA-regenerated NH4 and PO4 are re-used first, up to the uptake potential
             recN = min(SDAN, CtotB*APNH4)
             recP = min(SDAP, CtotB*APP)
@@ -886,10 +1026,21 @@ contains
             end if
             upNH4 = min(APNH4, APNH4*N4nX/(2._rk*AfTNH4))
             upNO3 = min(APNO3, APNO3*N3nX/(2._rk*AfTNO3))
-            upP   = min(APP,   APP*N1pX/(2._rk*AfTP))
+            ! APase: labile DOP adds to the P substrate, weighted by relDOP and by P stress (PQt); the P taken up is
+            ! split between DIP and DOP in proportion to their weighted concentrations
+            R1pX = 0._rk
+            if (self%use_APase) then
+               _GET_(self%id_R1p, R1pX)
+               R1pX = max(R1pX, 0._rk)*PMass*self%relDOP*PQt
+            end if
+            upP   = min(APP,   APP*(N1pX+R1pX)/(2._rk*AfTP))
             NH4up = CtotB*upNH4
             NO3up = CtotB*upNO3
             DIPup = CtotB*upP
+            if (R1pX > 0._rk) then
+               DOPup = DIPup*R1pX/(N1pX+R1pX)
+               DIPup = DIPup - DOPup
+            end if
             ! Anabolic respiration for NO3 reduction and N assimilation
             AnaCO2 = CtotP*(self%redco*upNO3 + self%AR*(upNH4+upNO3))
          end if
@@ -950,12 +1101,15 @@ contains
          end do
 
          _SET_ODE_(self%id_c,    C_syn - Crecy - CatRCC - Cvoid_c - DthCC)
-         _SET_ODE_(self%id_metc, digC - SDAC + DOCup + CO2fix + Crecy - C_syn - CatCO2 - AnaCO2 - dPSapp - DOClk - Cvoid_m - DthMC)
+         _SET_ODE_(self%id_metc, digC - SDAC + DOCup + CO2fix + Crecy - C_syn - CatCO2 - AnaCO2 - dPSapp - DOClk - Cvoid_m - DthMC + self%f_rec*klossPS)
          _SET_ODE_(self%id_n,    (digN - NH4reg + DOCupN + NH4up + NO3up - DthN)/NMass)
-         _SET_ODE_(self%id_p,    (digP - PO4reg + DOCupP + DIPup - DthP)/PMass)
+         _SET_ODE_(self%id_p,    (digP - PO4reg + DOCupP + DIPup + DOPup - DthP)/PMass)
          if (self%phototrophic) then
-            _SET_ODE_(self%id_psapp, dPSapp - DthPS)
-            _SET_ODE_(self%id_chl,   dChl - DthChl)
+            _SET_ODE_(self%id_psapp, dPSapp - DthPS + retPS - klossPS)
+            if (self%syn_mem > 0._rk) then
+               _SET_ODE_(self%id_kk, retPS - kkP/self%syn_mem - kkP*Dth)
+            end if
+            _SET_ODE_(self%id_chl,   dChl - DthChl + retChl - klossChl)
             _SET_ODE_(self%id_N3n,   -NO3up/NMass)
          end if
 
@@ -967,9 +1121,9 @@ contains
          _SET_ODE_(self%id_TA,  (NH4reg - NH4up + NO3up)/NMass - (PO4reg - DIPup)/PMass)
 
          _SET_ODE_(self%id_R1c, DOClk + Cvoid - DOCup)
-         _SET_ODE_(self%id_R2c, (1._rk-self%part_frac)*(DthCC+DthMC) + DthPS)
+         _SET_ODE_(self%id_R2c, (1._rk-self%part_frac)*(DthCC+DthMC) + DthPS + (1._rk-self%f_rec)*klossPS)
          _SET_ODE_(self%id_R1n, ((1._rk-self%part_frac)*DthN - DOCupN)/NMass)
-         _SET_ODE_(self%id_R1p, ((1._rk-self%part_frac)*DthP - DOCupP)/PMass)
+         _SET_ODE_(self%id_R1p, ((1._rk-self%part_frac)*DthP - DOCupP - DOPup)/PMass)
          _SET_ODE_(self%id_RPc, voidC + self%part_frac*(DthCC+DthMC))
          _SET_ODE_(self%id_RPn, (voidN + self%part_frac*DthN)/NMass)
          _SET_ODE_(self%id_RPp, (voidP + self%part_frac*DthP)/PMass)
@@ -1031,9 +1185,18 @@ contains
             _SET_DIAGNOSTIC_(self%id_upNH4,    NH4up/NMass)
             _SET_DIAGNOSTIC_(self%id_upNO3,    NO3up/NMass)
             _SET_DIAGNOSTIC_(self%id_upP,      DIPup/PMass)
+            _SET_DIAGNOSTIC_(self%id_upDOP,    DOPup/PMass)
             _SET_DIAGNOSTIC_(self%id_recN,     recN/NMass)
             _SET_DIAGNOSTIC_(self%id_recP,     recP/PMass)
             _SET_DIAGNOSTIC_(self%id_AnaCO2,   AnaCO2)
+            if (self%is_ncm) then
+               _SET_DIAGNOSTIC_(self%id_retPS,    retPS)
+               _SET_DIAGNOSTIC_(self%id_retChl,   retChl)
+               _SET_DIAGNOSTIC_(self%id_klossPS,  klossPS)
+               _SET_DIAGNOSTIC_(self%id_PlastCon, PlastCon)
+               _SET_DIAGNOSTIC_(self%id_retPSspec, retPS/max(CtotB, eps))
+               if (self%syn_mem > 0._rk) _SET_DIAGNOSTIC_(self%id_fsyn, fsyn)
+            end if
             Cacq = CO2fix + (digC-SDAC) + DOCup
             if (Cacq > eps) then
                _SET_DIAGNOSTIC_(self%id_frac_phot, CO2fix/Cacq)
@@ -1102,6 +1265,7 @@ contains
          if (self%phototrophic) then
             _SET_VERTICAL_MOVEMENT_(self%id_psapp, w)
             _SET_VERTICAL_MOVEMENT_(self%id_chl,   w)
+            if (self%syn_mem > 0._rk) _SET_VERTICAL_MOVEMENT_(self%id_kk, w)
          end if
          if (self%use_Si) _SET_VERTICAL_MOVEMENT_(self%id_s, w)
       _LOOP_END_
