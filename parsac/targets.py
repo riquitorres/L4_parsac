@@ -15,6 +15,8 @@ Groups (switch sets on/off, --targets):
   zoo  : Z1 heterotrophic nanoflagellates (flow cytometry; scale factor fitted: cell size not known), Z2 heterotrophic dinoflagellates, Z3 heterotrophic
          ciliates (microscopy)
   bact : B1 (flow cytometry LNA + HNA)
+  comp : (optional) composition ratios within one counting method, model groups mapped in COMP
+  viab : viability penalty when a group's annual mean at 10 m drops below a threshold (VIAB), fixed weight 1
   carb : surface DIC and pH, 2008-2014 (optional; TA is relaxed to a constant)
 """
 COL = "parsac_column.nc"
@@ -55,7 +57,46 @@ TARGETS = [
     ("obs_dic.dat", "O3_c[:,-1,0,0]", dict(logscale=False), "carb"),
     ("obs_ph.dat", "O3_pH[:,-1,0,0]", dict(logscale=False), "carb"),
 ]
-DEFAULT_GROUPS = ("base", "phyto", "zoo", "bact")
+
+# ---- composition (group "comp", optional) and viability (group "viab") ---------------------------------------
+# Obs files: tools/make_obs_comp.py. COMP maps the observed categories (one counting method per ratio) to model
+# groups; with another functional-group layout only this mapping changes (e.g. a mixotrophic dinoflagellate
+# group would join P41 in "dino"). Same offset in the denominator as the obs files.
+COMP_OFFSET = 0.1
+COMP = {
+    "obs_comp_diatfrac.dat": (("P11", "P12"), ("P41",)),    # microscopy: diatoms vs phototrophic dinoflagellates
+    "obs_comp_hdinofrac.dat": (("Z2",), ("Z3",)),            # microscopy: het. dinoflagellates vs ciliates
+}
+
+
+def _csum(groups):
+    return "+".join(f"{g}_{'ZooCtot' if g.startswith('Z') else 'protCTot'}" for g in groups)
+
+
+def _frac(num, den):
+    a, b = _csum(num), _csum(den)
+    return AT10(f"({a})/(({a})+({b})+{COMP_OFFSET})")
+
+
+# Viability: penalty min(log10(365-day running mean at 10 m / threshold), 0) against pseudo-observations of 0 on
+# 1 July, sd VIAB_SD: a group 10x below its threshold costs 0.5/VIAB_SD^2 = 50 per year (~400 over 2011-2018,
+# about the inter-quartile range of the total in the v4 screen), 100x below four times that. Thresholds (mg C
+# m-3): 0.1 x the mean of the 10 m observations (Z1: 0.02 x; HNAN carbon uncertain ~5x); printed by
+# tools/make_obs_comp.py. L4 values: a second station needs its own.
+VIAB_SD = 0.1
+VIAB = dict(P41=0.803, P5=0.663, Z1=0.073, Z2=0.49, Z3=0.069)
+
+
+def _viab(g, thr):
+    run = f"convolve({AT10(_csum((g,)))}, ones(365)/365., 'same')"
+    return f"minimum(log10(maximum({run}, 1e-12)/{thr}), 0.)"
+
+
+TARGETS += [(obs, _frac(num, den), dict(logscale=False), "comp") for obs, (num, den) in COMP.items()]
+TARGETS += [(f"obs_viab_{g.lower()}.dat", _viab(g, thr), dict(logscale=False, sd=VIAB_SD), "viab")
+            for g, thr in VIAB.items()]
+
+DEFAULT_GROUPS = ("base", "phyto", "zoo", "bact", "viab")
 
 
 def cdom_targets(*_, **__):
@@ -75,11 +116,15 @@ CLASS = {
     "obs_diat.dat": "phyto", "obs_p11.dat": "phyto", "obs_p12.dat": "phyto", "obs_p41.dat": "phyto", "obs_p5.dat": "phyto",
     "obs_z1.dat": "zoo", "obs_z2.dat": "zoo", "obs_z3.dat": "zoo", "obs_z4.dat": "zoo",
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
+    "obs_comp_diatfrac.dat": "comp", "obs_comp_hdinofrac.dat": "comp",
+    **{f"obs_viab_{g.lower()}.dat": "viab" for g in VIAB},
 }
+# classes outside the spread normalisation: fixed weight (the viability penalty is a constraint, not a fit)
+FIXED_WEIGHT = dict(viab=1.0)
 # W_c: groups and chl first; relaxed nutrients low (partly circular), bacteria and carbonate lower
-CLASS_WEIGHTS = dict(chl=1.0, phyto=1.0, zoo=1.0, nutrients=0.25, bact=0.5, carb=0.25)
+CLASS_WEIGHTS = dict(chl=1.0, phyto=1.0, zoo=1.0, nutrients=0.25, bact=0.5, carb=0.25, comp=0.5)   # comp: correlated with phyto/zoo
 # S_c: PLACEHOLDER (all equal) until the first L4 Morris screen; then tools/class_spread.py results/screen_<variant>
-CLASS_SPREAD = dict(chl=1.0, phyto=1.0, zoo=1.0, nutrients=1.0, bact=1.0, carb=1.0)
+CLASS_SPREAD = dict(chl=126.1, phyto=213.4, zoo=151.3, nutrients=133.9, bact=317.2, carb=150.0)   # screen_v4 IQR; carb not screened (median)
 
 
 def parse_weights(spec):
@@ -110,7 +155,9 @@ def target_weights(entries, class_weights):
     if class_weights is None:
         return {k: 1.0 for k, _, _ in entries}
     cls = {k: CLASS.get(obs, "other") for k, obs, _ in entries}
-    for c in set(cls.values()):
+    fit = {c for c in cls.values() if c not in FIXED_WEIGHT}
+    for c in fit:     # e.g. comp before it has been screened: the median spread
         CLASS_SPREAD.setdefault(c, sorted(CLASS_SPREAD.values())[len(CLASS_SPREAD) // 2])
-    f = class_factors(class_weights, cls.values())
+    f = class_factors(class_weights, fit) if fit else {}
+    f.update(FIXED_WEIGHT)
     return {k: f[c] for k, c in cls.items()}

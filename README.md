@@ -190,6 +190,31 @@ python tools/class_spread.py results/screen_v4                # -> CLASS_SPREAD 
 Then bring back `results/screen_v4/` (summary.csv, mu_star.csv, selected.txt, screen.png, design.json) and the
 database `results/screen_v4.results.db` for the analysis.
 
+## Screen results and calibration 1 set-up (2026-12-12)
+
+Screen v4: 660 runs, 0 failed. Largest effects: P12_alpha and P12_ChlCm (diatoms, chl, nutrients), Z3_CRi_P5,
+P5_alpha, Z4 (Topt, CRi on P41/P5/P11/P12), P41_alpha/Um, Z3_CRi_B1. sigma/mu* 1.2-1.6 for the top parameters:
+interactions. CLASS_SPREAD set from the screen (tools/class_spread.py): effective weights chl 2.0, zoo 1.7,
+phyto 1.2, nutrients 0.48, bact 0.40.
+
+Dead groups: in v4, P41, Z1 and Z2 stay at their floor (column means 0.04, 0.012, 0.008 mg C m-3; observed
+medians at 10 m 0.4, 3.0, 1.7). In the screen Z2 is dead (column mean < 0.05) in 80 % of runs, Z1 52 %, Z3 44 %;
+the best run (lnl -188 vs v4 -740) had Z1-Z3 all dead: a dead group costs a fixed penalty and the rest fits
+better without its grazing. Parameters of the dead groups rank low for that reason (Z2_*, Z1_CRi_B1).
+
+Added (parsac/targets.py, tools/make_obs_comp.py):
+- `viab` (default): min(log10(365-day running mean at 10 m / threshold), 0) against 0 on 1 July of each year,
+  sd 0.1, fixed weight 1; thresholds 0.1 x mean of the 10 m obs (Z1 0.02 x): P41 0.80, P5 0.66, Z1 0.073,
+  Z2 0.49, Z3 0.069. v4: P41 -529, Z1 -242, Z2 -1264 (P5, Z3 pass).
+- `comp`: diatoms / (diatoms + phototrophic dinos + 0.1) and het. dinos / (het. dinos + ciliates + 0.1), microscopy,
+  model groups mapped in targets.COMP; class weight 0.5. v4: +190 and -87.
+- parsac/cal1_v4_params.txt: the 25 of selected.txt + Z2_CRi_P11, Z2_CRi_P12, Z2_Um, Z1_CRi_B1, Z1_Um.
+
+```bash
+sbatch --nodes=2 --time=01:00:00 --export=ALL,VARIANT=v4,TAG=cal1,MAXGEN=2 slurm/calibrate_mpi.sbatch   # test
+sbatch --export=ALL,VARIANT=v4,TAG=cal1 slurm/calibrate_mpi.sbatch
+```
+
 ## Not ported yet (in lake-erie-parsac)
 
 monitor.py (convergence and best-run plots), tools/figures/score_runs.py, tools/analyse_calibration.py,
