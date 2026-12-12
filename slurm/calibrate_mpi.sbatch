@@ -7,6 +7,7 @@
 #SBATCH --exclusive
 #SBATCH --hint=nomultithread
 #SBATCH --time=24:00:00
+#SBATCH --signal=B:USR1@240
 
 # parsac differential evolution across several nodes (mpi4py.futures). One task per core; task 0 runs
 # calibrate.py and differential evolution, the others run GOTM station jobs (parsac submits one job per
@@ -119,9 +120,31 @@ case "${LAUNCH:-mpirun}" in
   *) echo "LAUNCH must be mpirun or srun" >&2; exit 1 ;;
 esac
 pid=$!
-# Watchdog: once calibrate.py has written its .paused or .finished marker, the results are safe; MPI can still
-# wait for spawned workers that never return (job 15819), so stop it after a short grace period.
+# Progress report every REPORT_EVERY seconds (default 600; 0 = off), written to this job's output: results in the
+# database per generation, and wall/CPU time of the GOTM runs whose logs are in this job's run folders ($TMPDIR;
+# tools/run_times.py). Also printed once at the end. Shows whether runs are slow (CPU), waiting (wall >> CPU) or
+# not being started (few runs started per 10 min).
+DB=results/calibrate_${RUN}.results.db
+report() {
+  echo "---- $(date +%H:%M:%S) progress ($SECONDS s into the job)"
+  python - "$DB" <<'PYEOF' || true
+import sqlite3, sys, os
+if os.path.isfile(sys.argv[1]):
+    c = sqlite3.connect(f"file:{sys.argv[1]}?mode=ro", uri=True)
+    cols = [r[1] for r in c.execute("pragma table_info(results)")]
+    ex = ("sum(exception is not null and exception not like '%Cancelled%'), sum(exception like '%Cancelled%')"
+          if "exception" in cols else "0, 0")
+    for g, n, bad, canc in c.execute(f"select generation, count(*), {ex} from results group by generation "
+                                     "order by generation desc limit 3"):
+        print(f"  database: generation {g}: {n - canc} runs done ({bad} failed), {canc} cancelled at earlier pauses")
+PYEOF
+  python tools/run_times.py "$TMPDIR" 2>&1 | sed 's/^/  /' || true
+}
+REPORT_EVERY=${REPORT_EVERY:-600}
+trap 'echo "$(date) time limit near (USR1)"; report' USR1
+next_report=$((SECONDS + REPORT_EVERY))
 while kill -0 "$pid" 2>/dev/null; do
+  if [ "$REPORT_EVERY" -gt 0 ] && [ "$SECONDS" -ge "$next_report" ]; then report; next_report=$((SECONDS + REPORT_EVERY)); fi
   if [ -f "$PAUSED" ] || [ -f "$FINISHED" ]; then
     for _ in $(seq 12); do kill -0 "$pid" 2>/dev/null || break; sleep 5; done
     kill -0 "$pid" 2>/dev/null && { echo "$(date) calibrate.py done; stopping MPI"; kill -TERM "$pid" || true; sleep 10; kill -KILL "$pid" 2>/dev/null || true; }
@@ -132,6 +155,7 @@ done
 wait "$pid" || rc=$?
 [ -f "$FINISHED" ] && rc=0
 echo "$(date) exit $rc after $SECONDS s"
+[ "$REPORT_EVERY" -gt 0 ] && report
 
 if [ -n "${CHUNK:-}" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
   if [ $((N + 1)) -ge "${MAX_CHUNKS:-40}" ]; then echo "MAX_CHUNKS reached; resubmit by hand to continue"; exit 0; fi
