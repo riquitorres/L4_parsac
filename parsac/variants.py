@@ -27,6 +27,24 @@ def restart_for(st, variant):
     return r if r.is_file() else SETUPS / st / "restart_init.ncr"
 
 
+EXTRA_OUTPUT = {"M1": ["M1_c", "M1_metc", "M1_psapp", "M1_Chl"]}   # groups not in every variant (gotm.yaml is shared)
+
+
+def add_group_output(d):
+    """Add the output variables of the EXTRA_OUTPUT groups present in d/fabm.yaml to the parsac_column output of
+    d/gotm.yaml (after its last 'source:' line)."""
+    import yaml
+    inst = yaml.safe_load(open(d / "fabm.yaml"))["instances"]
+    extra = [v for g, vs in EXTRA_OUTPUT.items() if g in inst for v in vs]
+    if not extra:
+        return
+    lines = (d / "gotm.yaml").read_text().splitlines()
+    last = max(i for i, l in enumerate(lines) if l.strip().startswith("- source:"))
+    ind = lines[last][:len(lines[last]) - len(lines[last].lstrip())]
+    lines[last + 1:last + 1] = [f"{ind}- source: {v}" for v in extra if f"source: {v}" not in "\n".join(lines)]
+    (d / "gotm.yaml").write_text("\n".join(lines) + "\n")
+
+
 def prepare(variant, stations=STATIONS, work=WORK, quiet=False):
     """Create work/<variant>/<ST>/ run folders; returns {station: folder}."""
     if variant not in variants():
@@ -41,6 +59,7 @@ def prepare(variant, stations=STATIONS, work=WORK, quiet=False):
             if f.is_file() and not f.name.startswith(("fabm_", "restart_")):
                 shutil.copy2(f, d / f.name)
         shutil.copy2(src / f"fabm_{variant}.yaml", d / "fabm.yaml")
+        add_group_output(d)
         r = restart_for(st, variant)
         if r.is_file():
             shutil.copy2(r, d / "restart_init.ncr")

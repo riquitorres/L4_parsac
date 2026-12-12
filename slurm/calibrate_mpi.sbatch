@@ -34,6 +34,10 @@
 # where it stopped (no re-evaluation). Each chunk costs ~1-3 min of start-up (worker spawn, median run). Give the
 # job time accordingly; the resubmission uses the same --time (JOB_TIME) and node count:
 #   sbatch --time=00:30:00 --export=ALL,VARIANT=v4,TAG=cal1,CHUNK=25,JOB_TIME=00:30:00 slurm/calibrate_mpi.sbatch
+# The initial population is also chunk-safe (2026-12-12): it is drawn once (results/calibrate_<run>.init.npy), each
+# finished member goes to the database, and if the chunk budget runs out first the job pauses and the next chunk
+# evaluates only the members still missing. Progress: sqlite3 results/calibrate_<run>.results.db
+#   "select count(*), sum(lnl is null) from results where generation = 0"
 # EXTRA must not contain commas (it travels in --export). FRESH=1 deletes the old state and database at the first chunk. MAX_CHUNKS (default 40) stops runaway chains.
 # To stop a chain: scancel the pending job; to continue later, submit again with the same settings (no FRESH).
 #
@@ -132,7 +136,7 @@ echo "$(date) exit $rc after $SECONDS s"
 if [ -n "${CHUNK:-}" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
   if [ $((N + 1)) -ge "${MAX_CHUNKS:-40}" ]; then echo "MAX_CHUNKS reached; resubmit by hand to continue"; exit 0; fi
   sbatch --nodes="$SLURM_NNODES" --time="${JOB_TIME:-00:30:00}" \
-    --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",TARGETS="${TARGETS:-}",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
+    --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",TARGETS="${TARGETS:-}",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",GOTM_TIMEOUT="${GOTM_TIMEOUT:-0}",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
     "$SLURM_SUBMIT_DIR/slurm/calibrate_mpi.sbatch"
   exit 0
 fi

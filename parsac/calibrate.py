@@ -158,6 +158,39 @@ class Optimization(parsac.optimize.Optimization):
     t_start = None         # time.monotonic() at program start: the budget counts from there
     init_from = None       # (population, fitness, names) of an earlier run: warm start of a new optimisation
     init_frac = 1.0        # share of the new population taken from init_from (rest: prior sample, keeps diversity)
+    db_path = None         # results database (for the members of the initial population evaluated in earlier jobs)
+    paused = False         # set when run_async pauses (the pool is then stopped without waiting)
+    margin = float(os.environ.get("PARSAC_CHUNK_MARGIN", 300))   # seconds kept free at the end of a chunk (pause, shutdown, resubmission)
+
+    def known_rows(self, pop, generation):
+        """{index: lnl} of the members of pop already in the results database with this generation number (rows of
+        earlier jobs; failed runs count as evaluated, with lnl -inf, so a hanging set is not run again)."""
+        import sqlite3
+        if self.db_path is None or not Path(self.db_path).is_file():
+            return {}
+        names = [t.parameter.name for t in self.parameters]
+        con = sqlite3.connect(f"file:{self.db_path}?mode=ro", uri=True)
+        try:
+            cols = [r[1] for r in con.execute("pragma table_info(results)")]
+            if not all(n in cols for n in names) or "generation" not in cols:
+                return {}
+            q = ", ".join(f'"{n}"' for n in names)
+            # members cancelled when an earlier job paused are recorded with exception CancelledError: not evaluated
+            skip = " and (exception is null or exception not like '%Cancelled%')" if "exception" in cols else ""
+            rows = con.execute(f'select {q}, lnl from results where generation = ?{skip}', (int(generation),)).fetchall()
+        finally:
+            con.close()
+        if not rows:
+            return {}
+        vals = np.array([[np.nan if v is None else v for v in r[:-1]] for r in rows], float)
+        free = np.column_stack([t.fwt(vals[:, i]) for i, t in enumerate(self.parameters)])
+        known = {}
+        for i, member in enumerate(pop):
+            hit = np.where(np.all(np.isclose(free, member, rtol=1e-9, atol=1e-12), axis=1))[0]
+            if hit.size:
+                v = rows[hit[-1]][-1]
+                known[i] = -np.inf if v is None else float(v)
+        return known
 
     def initial_population(self):
         """Prior sample, or (--init-from) the best members of an earlier run's DE population for the parameters the
@@ -190,11 +223,19 @@ class Optimization(parsac.optimize.Optimization):
         """In MPI mode (mpi4py.futures, spawned workers) the pool's shutdown(wait=True) can hang for good after
         the last evaluation (job 15819: paused at 16:53, killed by the time limit at 17:00). All results are
         already in the database, so skip it there; the program then leaves with os._exit (see main)."""
-        if self.pool is not None and os.environ.get("MPI4PY_FUTURES_MAX_WORKERS"):
+        if self.pool is not None and (os.environ.get("MPI4PY_FUTURES_MAX_WORKERS") or self.paused):
+            ex = self.pool.executor
+            procs = dict(getattr(ex, "_processes", None) or {})
             try:
-                self.pool.executor.shutdown(wait=False, cancel_futures=True)
+                ex.shutdown(wait=False, cancel_futures=True)
             except Exception:
                 pass
+            # paused in the middle of a population (local process pool): stop the workers still running GOTM
+            for proc in procs.values():
+                try:
+                    proc.terminate()
+                except Exception:
+                    pass
             self.pool = None
             return
         super().stop()
@@ -216,12 +257,28 @@ class Optimization(parsac.optimize.Optimization):
             result = await desolver.solve(self.get_lnls, minbounds, maxbounds, initial_population=pop, callback=cb,
                                           logger=self.logger.getChild("DE"), **kwargs)
         else:
-            pop = None if Path(self.checkpoint).is_file() else self.initial_population()
+            pop = None
+            if not Path(self.checkpoint).is_file():
+                # the initial population is drawn once and kept, so a job that ends before it is complete is
+                # continued by the next one (members already in the database are not run again)
+                init = Path(str(self.checkpoint).replace(".de.npz", ".init.npy"))
+                pop = self.initial_population()
+                if init.is_file():
+                    old = np.load(init)
+                    if old.shape == pop.shape:
+                        pop = old
+                np.save(init, pop)
+            time_left = None
+            if self.budget is not None:
+                t0 = self.t_start or time.monotonic()
+                time_left = lambda: self.budget - (time.monotonic() - t0) - self.margin
             result = await de_resume.solve(self.get_lnls, minbounds, maxbounds, initial_population=pop,
-                                           checkpoint=self.checkpoint, callback=cb,
+                                           checkpoint=self.checkpoint, callback=cb, known_fn=self.known_rows,
+                                           time_left=time_left,
                                            budget=None if self.budget is None else
                                            self.budget - (time.monotonic() - (self.t_start or time.monotonic())),
                                            rng=self.rng, logger=self.logger.getChild("DE"), **kwargs)
+            self.paused = result is None
         self.stop()
         return None if result is None else self.unpack_parameters(result)
 
@@ -339,7 +396,8 @@ if __name__ == "__main__":
         db.unlink()      # a test database is throw-away; parsac refuses one whose targets/parameters changed
     ckpt = db.with_suffix("").with_suffix(".de.npz")
     if p.chunk is not None and p.fresh:
-        for f in (db, ckpt):
+        for f in (db, ckpt, Path(str(ckpt).replace(".de.npz", ".init.npy")),
+                  Path(str(ckpt).replace(".de.npz", ".trials.npz"))):
             if f.is_file():
                 f.unlink()
     old_cfg = db.with_suffix("").with_suffix(".config.json")
@@ -358,6 +416,7 @@ if __name__ == "__main__":
     cfg["de"] = dict(strategy=p.strategy, F=p.F, init_from=p.init_from, init_frac=p.init_frac)
     db.with_suffix("").with_suffix(".config.json").write_text(json.dumps(cfg, indent=1))
     experiment = Optimization(max_workers=p.workers, db_file=str(db))
+    experiment.db_path = db
     if p.init_from:
         import pickle, sqlite3
         sdb = Path(p.init_from)
