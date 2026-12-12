@@ -191,3 +191,6 @@ if __name__ == "__main__":
             return res
         rows = asyncio.run(go())
     analyse(out, problem, X, rows, labels, groups_of, p)
+    # in MPI mode the interpreter would otherwise wait at exit for spawned workers that never answer (Scylla
+    # job 2026-12-12 stayed RUNNING after the analysis); the database and results are written by now
+    cal.hard_exit(0)

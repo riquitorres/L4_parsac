@@ -1,6 +1,6 @@
 """parsac-equivalent log-likelihood per target for a parsac_column.nc file (same targets, expressions and formula as
-calibrate.py / targets.py: log10 values clipped at a minimum; sd estimated as in parsac unless the obs file gives
-one; optional fitted scale factor for CDOM; no prior).
+calibrate.py / targets.py: log10 values clipped at a minimum; sd estimated as in parsac unless the obs file or the
+target gives one; optional fitted scale factor for CDOM; no prior).
 Usage: python parsac/lnl.py work/v1/L4 [parsac_column.nc] [--targets base,phyto,zoo,bact]"""
 import datetime, os
 import numpy as np, netCDF4 as nc
@@ -43,8 +43,13 @@ def lnl(rundir, ncfile, groups=T.DEFAULT_GROUPS, use_clim_srp=False, cdom="none"
             print(f"  {obs}: variable {e} not in the output, skipped"); continue
         k = (T_ >= t[0]) & (T_ <= t[-1]); T_, V, S = T_[k], V[k], S[k]
         if len(T_) < 2: continue
-        mn = kw.get("minimum", 0)
-        m = np.log10(np.maximum(np.interp(T_, t, y), mn)); o = np.log10(np.maximum(V, mn))
+        m, o = np.interp(T_, t, y), V
+        if "minimum" in kw:
+            m, o = np.maximum(m, kw["minimum"]), np.maximum(o, kw["minimum"])
+        if kw.get("logscale", False):
+            m, o = np.log10(m), np.log10(o)
+        if "sd" in kw:
+            S = np.full(len(o), float(kw["sd"]))
         if kw.get("estimate_scale_factor"):
             w = 1.0 / (S ** 2) if np.isfinite(S).all() else np.ones(len(o))
             ls = (o - m).dot(w) / w.sum()            # log10 of the scale factor, clipped as in parsac
