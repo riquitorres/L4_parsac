@@ -1,5 +1,5 @@
 #!/bin/bash --login
-#SBATCH --job-name=parsac_mpi
+#SBATCH --job-name=l4parsac
 #SBATCH --partition=cpu
 #SBATCH --nodes=8
 #SBATCH --ntasks-per-node=64
