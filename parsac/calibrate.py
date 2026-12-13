@@ -298,7 +298,9 @@ def setup_from_args(p):
     groups = p.targets.split(",")
     params = C.load(p.variant, next(iter(dirs.values())) / "fabm.yaml", p.params, requires=groups,
                     catalogue=getattr(p, "catalogue", None))
-    targets = T.select(groups, clim_srp=p.clim_srp, cdom=p.cdom, cdom_proxy=p.cdom_proxy)
+    import yaml
+    instances = yaml.safe_load(open(next(iter(dirs.values())) / "fabm.yaml"))["instances"]
+    targets = T.select(groups, instances=instances, clim_srp=p.clim_srp, cdom=p.cdom, cdom_proxy=p.cdom_proxy)
     return dirs, params, targets
 
 

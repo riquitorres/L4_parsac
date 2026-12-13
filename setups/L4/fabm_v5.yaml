@@ -898,6 +898,8 @@ instances:
       pHopt: 8.0
       DthpH: 0.05
       c0: 0.005
+      DthCCu: 0.2
+      DthCCuH: 2.0
     initialization:
       c: 0.75
       metc: 0.2

@@ -1,0 +1,35 @@
+# calibration 1 on v5 (2026-12-13): the cal1 v4 set without Z2_CRi_P11 (tied to Z2_CRi_P12 in parameters_v3.csv),
+# + Karenia (M1) growth, light, winter loss and minimum P:C
+P12_alpha
+Z3_CRi_P5
+P5_alpha
+P12_ChlCm
+Z4_CRi_P41
+P41_alpha
+Z4_Topt
+Z4_CRi_P5
+P41_Um
+Z4_CRi_P12
+Z3_CRi_B1
+Z1_CRi_P5
+P11_alpha
+Z4_CRi_P11
+Z1_CRi_P11
+P11_Topt
+P5_ChlCm
+Z2_CRi_P41
+P12_Um
+Z4_Um
+P5_Um
+P11_Um
+P12_Kt
+P5_Kt
+Z3_CRi_Z1
+Z2_CRi_P12
+Z2_Um
+Z1_CRi_B1
+Z1_Um
+M1_Um
+M1_alpha
+M1_DthCCu
+M1_PCo

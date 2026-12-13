@@ -11,6 +11,8 @@ cfg = yaml.safe_load(open(L4 / 'fabm_v4.yaml'))
 patch = yaml.safe_load(open(L4 / 'groups/Z2_hdino_patch.yaml'))['Z2']['parameters']
 cfg['instances']['Z2']['parameters'].update(patch)
 m1 = yaml.safe_load(open(L4 / 'groups/M1_karenia.yaml'))['M1']
+# winter loss: C-starvation mortality acting at moderate C stress (tools/m1_sensitivity.py, scenario S2); calibrated
+m1['parameters'].update(DthCCu=0.2, DthCCuH=2.0)
 inst = {}
 for k, v in cfg['instances'].items():
     inst[k] = v

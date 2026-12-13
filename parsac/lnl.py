@@ -33,7 +33,12 @@ def read_obs(f):
 def lnl(rundir, ncfile, groups=T.DEFAULT_GROUPS, use_clim_srp=False, cdom="none",
         cdom_proxy="T1"):
     out = {}
-    for obs, expr, kw, g in T.select(groups, clim_srp=use_clim_srp, cdom=cdom, cdom_proxy=cdom_proxy):
+    instances = None
+    if os.path.isfile(os.path.join(rundir, "fabm.yaml")):
+        import yaml
+        instances = yaml.safe_load(open(os.path.join(rundir, "fabm.yaml")))["instances"]
+    for obs, expr, kw, g in T.select(groups, instances=instances, clim_srp=use_clim_srp, cdom=cdom,
+                                     cdom_proxy=cdom_proxy):
         f = os.path.join(rundir, obs)
         if not os.path.isfile(f): continue
         T_, V, S = read_obs(f)

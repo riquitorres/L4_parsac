@@ -18,6 +18,11 @@ Groups (switch sets on/off, --targets):
   comp : (optional) composition ratios within one counting method, model groups mapped in COMP
   viab : viability penalty when a group's annual mean at 10 m drops below a threshold (VIAB), fixed weight 1
   carb : surface DIC and pH, 2008-2014 (optional; TA is relaxed to a constant)
+
+Variants with the Karenia CM group M1 (v5; select(..., instances=...)): in "phyto" the P41 target is
+obs_p41_nokarenia.dat (P41 without Karenia mikimotoi and Karlodinium veneficum, 64 % of the P41 carbon;
+tools/make_obs_p41_nokarenia.py) and M1 has its own target (obs_m1.dat); in "comp" M1 joins P41 among the
+dinoflagellates; the P41 viability threshold is 0.1 x the mean of the no-Karenia observations.
 """
 COL = "parsac_column.nc"
 # index of the layer whose centre is nearest 10 m below the surface, per time: (time, 1, 1, 1)
@@ -69,8 +74,11 @@ COMP = {
 }
 
 
+TOTAL_C = {"M1": "M1_c+M1_metc+M1_psapp"}     # groups without a protCTot/ZooCtot diagnostic in the output
+
+
 def _csum(groups):
-    return "+".join(f"{g}_{'ZooCtot' if g.startswith('Z') else 'protCTot'}" for g in groups)
+    return "+".join(TOTAL_C.get(g, f"{g}_{'ZooCtot' if g.startswith('Z') else 'protCTot'}") for g in groups)
 
 
 def _frac(num, den):
@@ -103,8 +111,28 @@ def cdom_targets(*_, **__):
     return []
 
 
-def select(groups=DEFAULT_GROUPS, **_):
-    return [t for t in TARGETS if t[3] in groups]
+VIAB_M1 = dict(VIAB, P41=0.293)      # P41 threshold from obs_p41_nokarenia.dat
+
+
+def select(groups=DEFAULT_GROUPS, instances=None, **_):
+    """Targets of the groups. instances: model instance names of the variant (fabm.yaml); with M1 the P41 target,
+    the dinoflagellate side of the composition ratio and the P41 viability threshold change (see the module doc)."""
+    sel = [t for t in TARGETS if t[3] in groups]
+    if not instances or "M1" not in instances:
+        return sel
+    out = []
+    for t in sel:
+        if t[0] == "obs_p41.dat":
+            out.append(("obs_p41_nokarenia.dat",) + t[1:])
+            out.append(("obs_m1.dat", AT10(TOTAL_C["M1"]), dict(logscale=True, minimum=0.1), "phyto"))
+        elif t[0] == "obs_comp_diatfrac.dat":
+            num, den = COMP[t[0]]
+            out.append((t[0], _frac(num, den + ("M1",))) + t[2:])
+        elif t[0] == "obs_viab_p41.dat":
+            out.append((t[0], _viab("P41", VIAB_M1["P41"])) + t[2:])
+        else:
+            out.append(t)
+    return out
 
 
 # ---- per-target weights (calibrate.py --weights) -------------------------------------------------------------
@@ -114,6 +142,7 @@ CLASS = {
     "obs_chl.dat": "chl",
     "obs_no3.dat": "nutrients", "obs_po4.dat": "nutrients", "obs_nh4.dat": "nutrients", "obs_si.dat": "nutrients",
     "obs_diat.dat": "phyto", "obs_p11.dat": "phyto", "obs_p12.dat": "phyto", "obs_p41.dat": "phyto", "obs_p5.dat": "phyto",
+    "obs_p41_nokarenia.dat": "phyto", "obs_m1.dat": "phyto",
     "obs_z1.dat": "zoo", "obs_z2.dat": "zoo", "obs_z3.dat": "zoo", "obs_z4.dat": "zoo",
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
     "obs_comp_diatfrac.dat": "comp", "obs_comp_hdinofrac.dat": "comp",
