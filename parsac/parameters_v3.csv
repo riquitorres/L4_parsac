@@ -1,4 +1,4 @@
-# v3 catalogue (2026-12-13): v2 + v5 groups. Z2 ranges around the grazing-chamber fit; P11/P12 and P41/M1 prey tied for Z2, P41/M1 for Z4 (needs v5: CRi_p6, CRi_p7); M1 rows. Prior mean = variant yaml
+# v3 catalogue (2026-12-13): v2 + v5 groups + photosystem bounds PS_cdeg/PS_fmax (need v6: tools/make_v6.py). Z2 ranges around the grazing-chamber fit; P11/P12 and P41/M1 prey tied for Z2, P41/M1 for Z4 (needs v5: CRi_p6, CRi_p7); M1 rows. Prior mean = variant yaml
 name,tier,group,mode,paths,min,max,log,prior_sd,variants,requires,in_v26,note,mean
 P11_Um,A,P11,value,P11/Um,0.5,2.5,1,,all,,0,maximum growth; bloom-fit range,
 P11_alpha,A,P11,value,P11/alpha,1e-06,5e-05,1,,all,,0,initial P-I slope; v4 3.62e-05,
@@ -68,3 +68,5 @@ M1_Um,A,M1,value,M1/Um,0.15,1.0,1,,all,,0,"Karenia maximum growth; slow strains 
 M1_alpha,A,M1,value,M1/alpha,3e-06,3e-05,1,,all,,0,Karenia initial P-I slope; lab fit 1.01e-05,
 M1_DthCCu,A,M1,value,M1/DthCCu,0.02,0.5,1,,all,,0,"Karenia C-starvation mortality (DthCCuH 2 in v5); winter loss, v5 test 0.2",
 M1_PCo,A,M1,value,M1/PCo,0.010,0.020,0,,all,,0,"Karenia minimum P:C; slow-strain fit 0.017, fast 0.0142",
+PS_cdeg,A,PS,value,P11/PScdeg;P12/PScdeg;P41/PScdeg;P5/PScdeg;M1/PScdeg,0,2,0,,all,,0,photosystem catabolism under C stress (x UmT*(1-MCcon)); tied over producers + M1; 0 = off; prior mean Lake Erie,1.0
+PS_fmax,A,PS,value,P11/PSfmax;P12/PSfmax;P41/PSfmax;P5/PSfmax;M1/PSfmax,0.25,1,0,,all,,0,maximum psapp share of total C (synthesis stops above); tied; 1 = off; prior mean Lake Erie,0.6

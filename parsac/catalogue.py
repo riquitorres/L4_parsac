@@ -88,7 +88,7 @@ def load(variant, fabm_yaml, select="A", requires=(), quiet=False, catalogue=Non
     if select == "v26":
         names = {r["name"] for r in rows if r["in_v26"] == "1"} | ({"P4_CRi_p1"} if mixo else set())
         keep = lambda r: r["name"] in names
-    elif Path(select).is_file():
+    elif "," not in select and len(select) < 250 and Path(select).is_file():
         names = {l.split()[0] for l in open(select) if l.strip() and not l.startswith("#")}
         keep = lambda r: r["name"] in names
     elif set(select) <= set("ABC"):

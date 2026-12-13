@@ -63,6 +63,21 @@
 ! C-replete (DRAMA v4: capture = f{C-, N-, P-status, ...}); surplus C leaks
 ! as DOC. predNP = 0 (default) keeps feeding controlled by C status only.
 !
+! Photosystem (psapp) bounds, constitutive type only (trophic_type 1), ported from the
+! DRAMA_primary_producer patch of the Lake Erie project (2026-12):
+!   PSfmax (gC gC-1, default 1 = off): psapp synthesis stops while psapp > PSfmax*(c+metc+psapp).
+!     Needed when the DRAMA stop PSmax >= GPSm cannot bind, i.e. when
+!     f_stop = 20*GPSm/(RubT*TCenz) > 1 (psapp could then take over the cell).
+!   PScdeg (-, default 0 = off): under C stress psapp is also catabolised, at
+!     PScdeg*UmT*(1-MCcon) d-1 when PSmax > PSo, with its C returned to MC (metc), as core C is
+!     recycled. Without it psapp is degraded only under nutrient stress (UmOp*(1-NSiCu)), so in a
+!     starving but nutrient-replete cell (e.g. a declining bloom in winter) c and metc are used up
+!     while psapp is kept and the psapp share climbs.
+! Neither applies to the non-constitutive types (2, 3): their psapp is mostly retained prey
+! plastids. Retention already stops as Chl:C -> ChlCm (retCon), own synthesis is only the
+! k_syn fraction, so a synthesis cap would not bound the plastid share; and kleptoplast
+! turnover is kDth, which a C-stress term would duplicate. Both are fixed off (not read) there.
+!
 ! The normalised MC:C quota (RelMC) controls feeding, osmotrophy, assimilation
 ! efficiency and C transfer from MC to CC. N:C and P:C quotas (NCu, PCu) limit
 ! growth; N and P in excess of NCm/PCm are regenerated as NH4/PO4, and C in
@@ -167,6 +182,7 @@ module drama_mixo_mixoplankton
       real(rk) :: RelUmNO3, NO3Copt, NO3Cm, PCoNCopt, PCoNCm, KiN, HiN, KdN, HdN
       real(rk) :: KtNO3, KtNO3o, RelUmNH4, KtNH4, KtNH4o
       real(rk) :: KdP, HdP, KiP, HiP, KtP, KtPo
+      real(rk) :: PSfmax, PScdeg   ! photosystem share cap and C-stress catabolism (CM only; see header)
       logical  :: use_APase
       real(rk) :: relDOP
 
@@ -347,6 +363,18 @@ contains
          call self%get_parameter(self%KgDIC,   'KgDIC',   'mgC m-3', 'half-saturation of C fixation for DIC', default=100._rk*CMass)
          call self%get_parameter(self%Q10alpha,'Q10alpha','-', 'Q10 for alpha', default=1.3_rk)
          call self%get_parameter(self%Q10enz,  'Q10enz',  '-', 'Q10 for RuBisCO activity', default=1.8_rk)
+         ! Photosystem bounds (constitutive type only; see header). Off (1, 0) for the NCM types.
+         self%PSfmax = 1._rk; self%PScdeg = 0._rk
+         if (self%trophic_type == constitutive_mixo) then
+            call self%get_parameter(self%PSfmax, 'PSfmax', 'gC gC-1', &
+               'maximum photosystem (psapp) share of total C (c + metc + psapp): psapp synthesis stops above it. '// &
+               'The GPSm stop alone does not bind when 20*GPSm/(RubT*TCenz) > 1 (1 = off)', &
+               default=1._rk, minimum=0._rk, maximum=1._rk)
+            call self%get_parameter(self%PScdeg, 'PScdeg', '-', &
+               'photosystem (psapp) catabolism under C stress, relative to the core recycling rate: psapp is degraded at '// &
+               'PScdeg*UmT*(1-MCcon) when PSmax > PSo and its C returns to metc (0 = off: psapp only degraded under nutrient stress)', &
+               default=0._rk, minimum=0._rk)
+         end if
          call self%get_parameter(self%DOClko,  'DOClko',  '-', 'minimum fraction of C fixation leaked as DOC', default=0.03_rk)
          call self%get_parameter(self%DOClkm,  'DOClkm',  '-', 'maximum fraction of C fixation leaked as DOC (at poor N, P status)', default=0.2_rk)
          call self%get_parameter(self%uB1c_O2, 'uB1c_O2', 'mmol O_2/mg C', 'oxygen produced per unit of carbon fixed', default=0.1_rk)
@@ -948,8 +976,12 @@ contains
             PSapp_syn = 0._rk
             if (PSmax < GPSm)     PSapp_syn = PSappCon*MCcon*NPSiCu*self%RelPSm*UmOp
             if (PSmax < self%PSo) PSapp_syn = PSapp_syn + NPSiCu*self%RelPSm*UmOp*MCcon
+            ! Hard cap on the photosystem share of total C (CM only; PSfmax = 1: DRAMA behaviour)
+            if (psappP > self%PSfmax*CtotP) PSapp_syn = 0._rk
             PSapp_deg = 0._rk
             if (PSmax > self%PSo) PSapp_deg = UmOp*(1._rk-NSiCu)
+            ! C stress: photosystems catabolised like the core, C to metc via dPSapp (CM only; PScdeg = 0: DRAMA behaviour)
+            if (PSmax > self%PSo) PSapp_deg = PSapp_deg + self%PScdeg*UmT*(1._rk-MCcon)
             ! Non-constitutive types: own synthesis reduced to k_syn (0 = none); kleptoplast loss kDth
             fsyn = 1._rk
             if (self%is_ncm) then

@@ -135,6 +135,8 @@ module ersem_drama_primary_producer
       real(rk) :: ChlCm, ChlCo, M, Pii, PinhH, PinhK                                   !Chlorophyll
       real(rk) :: CR, redco, AR                                                        !Respiration
       real(rk) :: Um, RelPSm, RelUmOS, RelCPSo,RelUmPS                                 !Related to Umax
+      real(rk) :: PScdeg                                                               !photosystem catabolism under C stress (relative to core recycling)
+      real(rk) :: PSfmax                                                               !maximum photosystem share of total C
       real(rk) :: alpha, kgDIC                                                         !Cfix
 !      real(rk) :: CCuK, CCuH                                                          !Used in net growth rates
       real(rk) :: DOClkK, DOClkH, DOClko, DOClkm                                       !DOC leakage
@@ -264,6 +266,8 @@ contains
       call  self%get_parameter(self%RubuH,   'RubuH',  'dl',  'H for control of Rubisco synthesis linked to MC',  default=8._rk)
       call  self%get_parameter(self%CR,   'CR',  'dl',  'catabolic (basal) respiration quotient; the actual value is related to Umax on the argument that organisms with a higher umax also "live faster" and have a higher basal level of activity',  default=0.05_rk)
       call  self%get_parameter(self%RelPSm,   'RelPSm',  'dl',  'relative PSmax value to the value required to support Umax on phototrophy; RelPSm*RelUmPS*Umax gives the maximum net PE curve plateau value (note that Pqm is the gross PE curve plateau). NOTE, this value could be less than Umax (i.e. <1) if Umax can only be attained by mixotrophy',  default=3._rk)
+      call  self%get_parameter(self%PScdeg,   'PScdeg',  'dl',  'photosystem (psapp) catabolism under C stress, relative to the core recycling rate: psapp is degraded at PScdeg*UmT*(1-MCcon) when PSmax > PSo and its C returns to the metabolite pool (0 = off: psapp only degraded under nutrient stress)',  default=0._rk)
+      call  self%get_parameter(self%PSfmax,   'PSfmax',  'gC gC-1',  'maximum photosystem (psapp) share of total C (c + metc + psapp): psapp synthesis stops above it. The GPSm stop alone does not bind when 20*GPSm/(RubT*TCenz) > 1, e.g. diatoms with RelPSm > ~2.7 (1 = off)',  default=1._rk)
       call  self%get_parameter(self%RelUmPS,   'RelUmPS',  'dl',  'maximum growth rate supported by PS relative to Umax (if <1, the Umax can only be attained by mixotrophy) ;describes the value of RuBisCo activity',  default=1._rk)
       call  self%get_parameter(self%redco,   'redco',  'gC gN-1',  'C respired to support nitrate reduction through to intracellular ammonium',  default=1.71_rk)
       call  self%get_parameter(self%AR,   'AR',  'gC gN-1 d-1', 'anabolic respiration cost in terms of C for assimilation of internal NH4 (excluding that via NO3 reduction) into amino and nucleic acids.',  default=1.5_rk)
@@ -1120,6 +1124,8 @@ contains
          endif 
          
          PSapp_syn= PSapp_syn + PSapp_s
+         ! hard cap on the photosystem share of total C (PSfmax = 1: original behaviour)
+         IF(PSappP > self%PSfmax*protCTotP) PSapp_syn = 0._rk
          
          !degradation of Rubisco gC gC-1 d1
          IF(PSmax>self%PSo) then
@@ -1127,6 +1133,9 @@ contains
          else
              PSapp_deg = 0._rk
          endif   
+         ! C stress: photosystems are catabolised like the core (Crecy = UmT*c*(1-MCcon)), so the metabolite pool
+         ! is refilled from psapp as well as from core C (PScdeg = 0: original behaviour)
+         IF(PSmax>self%PSo) PSapp_deg = PSapp_deg + self%PScdeg*UmT*(1._rk-MCcon)
          
          
          !Rubisco synthesis and degradation in the protist population ((gC/gC/d)*(mgC/m3) d-1)
