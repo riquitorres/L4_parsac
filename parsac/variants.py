@@ -47,7 +47,7 @@ def add_group_output(d):
 
 def trim_forcing(d, margin_days=40):
     """Cut the time-series input files that d/gotm.yaml reads (meteo, light, profiles, relaxation, ...) to the run
-    period (start - margin_days, plus the last record before that, to stop + 2 days). The L4 files cover 2002-2020
+    period (start - margin_days to stop + 2 days, plus the nearest record outside each end). The L4 files cover 2002-2020
     (72 MB per run folder); every parsac worker copies the folder and GOTM reads the files line by line through the
     run, which on /scyllapfs with 60+ runs per node left the runs waiting on the file system (job 16476: 7 % CPU,
     most GOTM processes in state D). Files without date lines are left as they are. Returns bytes saved."""
@@ -74,9 +74,14 @@ def trim_forcing(d, margin_days=40):
                 head.append(l)
         if not blocks:
             continue
+        # keep one record on each side of the window: GOTM interpolates between records, and sparse files
+        # (relaxation data, weekly profiles) must reach past the end of the run (job 16478: GOTM stopped in mid-December
+        # 2018 when relax_*.dat ended on 2018-12-15)
         before = [i for i, b in enumerate(blocks) if b[0] < t0]
+        after = [i for i, b in enumerate(blocks) if b[0] > t1]
         first = before[-1] if before else 0
-        keep = [b for i, b in enumerate(blocks) if i >= first and b[0] <= t1]
+        last = after[0] if after else len(blocks) - 1
+        keep = blocks[first:last + 1]
         new = "".join(head) + "".join("".join(b[1]) for b in keep)
         old = f.stat().st_size
         f.chmod(0o644); f.write_text(new)

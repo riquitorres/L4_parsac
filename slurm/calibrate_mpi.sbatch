@@ -68,6 +68,12 @@ export GOTM_EXE="$PWD/bin/gotm"
 export SPINUP_N=$SPINUP
 export SPINUP_RESTART=restart_init.ncr
 export OMP_NUM_THREADS=1
+# Limit per GOTM run (seconds; 0 = none): a stuck or very slow parameter set is killed and counts as failed instead of
+# holding up the whole population. One 8-year L4 run takes ~4.5 min alone, so 1200 s leaves a wide margin.
+export GOTM_TIMEOUT=${GOTM_TIMEOUT:-1200}
+[ "$GOTM_TIMEOUT" = 0 ] && unset GOTM_TIMEOUT
+# logs of failed GOTM runs are kept here (the run folders are removed at the end of the job)
+export GOTM_FAILED_DIR=${GOTM_FAILED_DIR:-$PWD/results/gotm_failed/job${SLURM_JOB_ID:-$$}}
 # Worker run folders (2026-12-06). parsac makes one temporary folder per worker and station with tempfile.mkdtemp
 # and deletes it only when the worker's Python exits cleanly (atexit). Every chunk here ends with os._exit or a
 # killed MPI (watchdog below), so the folders were never removed. With no usable TMPDIR on the compute nodes,
