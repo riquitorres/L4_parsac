@@ -295,6 +295,11 @@ def setup_from_args(p):
     """Shared by calibrate.py, screen.py and monitor.py: (dirs, params, targets)."""
     p.targets = p.targets.replace("+", ",")     # '+' allowed as separator (EXTRA in slurm/calibrate_mpi.sbatch: no commas)
     dirs = V.prepare(p.variant, p.stations.split(","), work=p.work, quiet=getattr(p, "quiet", False))
+    missing = [st for st, d in dirs.items() if not (d / "restart_init.ncr").is_file()]
+    if missing:     # the runs start from restart_init.ncr (gotm_env); *.ncr files are not in git (job 16507)
+        raise SystemExit(f"no restart for {p.variant} at {', '.join(missing)}: setups/<ST>/restart_{p.variant}.ncr "
+                         f"(or restart_init.ncr) is missing. Copy it, or make it (v5: python tools/make_v5.py; "
+                         f"others: parsac/spinup.py)")
     groups = p.targets.split(",")
     params = C.load(p.variant, next(iter(dirs.values())) / "fabm.yaml", p.params, requires=groups,
                     catalogue=getattr(p, "catalogue", None))
