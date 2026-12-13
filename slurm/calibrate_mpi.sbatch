@@ -81,9 +81,24 @@ for d in "$TMPROOT"/job*; do
   [ -d "$d" ] || continue
   [ -n "$(squeue -h -j "${d##*/job}" 2>/dev/null)" ] || rm -rf "$d"
 done
-export TMPDIR="$TMPROOT/job${SLURM_JOB_ID:-$$}"
-mkdir -p "$TMPDIR"
-trap 'rm -rf "$TMPDIR"' EXIT
+# Node-local run folders (2026-12-13, default): job 16476 showed the GOTM runs at 7 % CPU, most of them in state D
+# (waiting on /scyllapfs), with 63-64 runs per node each copying the setup folder and writing its output there.
+# NODE_TMP (default /dev/shm, the RAM disk of each node; ~25 MB per run folder) holds the run folders instead; it is
+# created on every node and removed at the end (and stale folders of earlier killed jobs of this user are removed at
+# the start). NODE_TMP= (empty) goes back to $TMPROOT on the shared file system.
+NODE_TMP=${NODE_TMP-/dev/shm}
+nodes_do() { timeout 120 srun --overlap --nodes="$SLURM_NNODES" --ntasks-per-node=1 --cpus-per-task=1 bash -c "$1"; }
+U=$(id -u)
+if [ -n "$NODE_TMP" ] && nodes_do "for d in $NODE_TMP/parsac_${U}_job*; do [ \"\$d\" = $NODE_TMP/parsac_${U}_job$SLURM_JOB_ID ] || rm -rf \"\$d\"; done; mkdir -p $NODE_TMP/parsac_${U}_job$SLURM_JOB_ID && test -w $NODE_TMP/parsac_${U}_job$SLURM_JOB_ID"; then
+  export TMPDIR="$NODE_TMP/parsac_${U}_job$SLURM_JOB_ID"
+  trap 'nodes_do "rm -rf $TMPDIR" || true' EXIT
+  echo "run folders on each node in $TMPDIR (free: $(df -h --output=avail "$NODE_TMP" | tail -1 | tr -d ' '))"
+else
+  [ -n "$NODE_TMP" ] && echo "WARNING: $NODE_TMP not usable on all nodes; run folders on the shared file system"
+  export TMPDIR="$TMPROOT/job${SLURM_JOB_ID:-$$}"
+  mkdir -p "$TMPDIR"
+  trap 'rm -rf "$TMPDIR"' EXIT
+fi
 n_old=$(find . -maxdepth 1 -name 'parsac_*' -type d 2>/dev/null | wc -l)
 [ "$n_old" -gt 0 ] && echo "WARNING: $n_old parsac_* folders left in $PWD by earlier runs (safe to delete when no job runs)"
 # Fabric for the MPI traffic (parameter sets and results: small). Intel MPI's default mlx/UCX provider failed
@@ -144,10 +159,11 @@ if os.path.isfile(sys.argv[1]):
                                      "order by generation desc limit 3"):
         print(f"  database: generation {g}: {n - canc} runs done ({bad} failed), {canc} cancelled at earlier pauses")
 PYEOF
-  python tools/run_times.py "$TMPDIR" 2>&1 | sed 's/^/  /' || true
-  # what the GOTM processes are doing on each node (CPU use, cores, process states; tools/node_status.sh)
+  # per node: run times from the GOTM logs in the run folders (tools/run_times.py; the folders may be node-local)
+  # and what the GOTM processes are doing (CPU use, cores, process states; tools/node_status.sh)
   for n in $(scontrol show hostnames "$SLURM_JOB_NODELIST"); do
-    timeout 60 srun --overlap --nodes=1 --ntasks=1 --cpus-per-task=1 -w "$n" bash tools/node_status.sh 2>/dev/null \
+    timeout 90 srun --overlap --nodes=1 --ntasks=1 --cpus-per-task=1 -w "$n" bash -c \
+      "python tools/run_times.py '$TMPDIR' 2>&1 | sed 's/^/  $n /'; bash tools/node_status.sh" 2>/dev/null \
       || echo "  $n: node status not available"
   done
 }

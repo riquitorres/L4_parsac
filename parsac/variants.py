@@ -45,7 +45,46 @@ def add_group_output(d):
     (d / "gotm.yaml").write_text("\n".join(lines) + "\n")
 
 
-def prepare(variant, stations=STATIONS, work=WORK, quiet=False):
+def trim_forcing(d, margin_days=40):
+    """Cut the time-series input files that d/gotm.yaml reads (meteo, light, profiles, relaxation, ...) to the run
+    period (start - margin_days, plus the last record before that, to stop + 2 days). The L4 files cover 2002-2020
+    (72 MB per run folder); every parsac worker copies the folder and GOTM reads the files line by line through the
+    run, which on /scyllapfs with 60+ runs per node left the runs waiting on the file system (job 16476: 7 % CPU,
+    most GOTM processes in state D). Files without date lines are left as they are. Returns bytes saved."""
+    import re, datetime as dt
+    import yaml
+    g = yaml.safe_load(open(d / "gotm.yaml"))
+    t0 = g["time"]["start"] - dt.timedelta(days=margin_days); t1 = g["time"]["stop"] + dt.timedelta(days=2)
+    files = set(re.findall(r"^\s*file:\s*(\S+)\s*$", (d / "gotm.yaml").read_text(), re.M))
+    date = re.compile(r"^(\d{4}-\d\d-\d\d \d\d:\d\d:\d\d)")
+    saved = 0
+    for name in files:
+        f = d / name
+        if not f.is_file():
+            continue
+        lines = f.read_text().splitlines(keepends=True)
+        blocks, head = [], []                 # (time, lines) per record; profile records span several lines
+        for l in lines:
+            m = date.match(l)
+            if m:
+                blocks.append([dt.datetime.strptime(m.group(1), "%Y-%m-%d %H:%M:%S"), [l]])
+            elif blocks:
+                blocks[-1][1].append(l)
+            else:
+                head.append(l)
+        if not blocks:
+            continue
+        before = [i for i, b in enumerate(blocks) if b[0] < t0]
+        first = before[-1] if before else 0
+        keep = [b for i, b in enumerate(blocks) if i >= first and b[0] <= t1]
+        new = "".join(head) + "".join("".join(b[1]) for b in keep)
+        old = f.stat().st_size
+        f.chmod(0o644); f.write_text(new)
+        saved += old - len(new.encode())
+    return saved
+
+
+def prepare(variant, stations=STATIONS, work=WORK, quiet=False, trim=True):
     """Create work/<variant>/<ST>/ run folders; returns {station: folder}."""
     if variant not in variants():
         raise SystemExit(f"unknown variant {variant}; available: {', '.join(variants())}")
@@ -60,10 +99,12 @@ def prepare(variant, stations=STATIONS, work=WORK, quiet=False):
                 shutil.copy2(f, d / f.name)
         shutil.copy2(src / f"fabm_{variant}.yaml", d / "fabm.yaml")
         add_group_output(d)
+        saved = trim_forcing(d) if trim else 0
         r = restart_for(st, variant)
         if r.is_file():
             shutil.copy2(r, d / "restart_init.ncr")
         if not quiet:
-            print(f"{d.relative_to(ROOT)}: fabm_{variant}.yaml, restart {r.name if r.is_file() else 'none (cold start)'}")
+            print(f"{d.relative_to(ROOT)}: fabm_{variant}.yaml, restart {r.name if r.is_file() else 'none (cold start)'}"
+                  + (f"; input files trimmed to the run period (-{saved / 1e6:.0f} MB)" if saved else ""))
         out[st] = d
     return out
