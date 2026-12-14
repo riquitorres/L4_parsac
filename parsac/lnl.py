@@ -31,7 +31,9 @@ def read_obs(f):
 
 
 def lnl(rundir, ncfile, groups=T.DEFAULT_GROUPS, use_clim_srp=False, cdom="none",
-        cdom_proxy="T1"):
+        cdom_proxy="T1", scales=None):
+    """scales: optional dict, filled with {obs: fitted scale factor} for targets with estimate_scale_factor
+    (multiplier of the model; logscale targets)"""
     out = {}
     instances = None
     if os.path.isfile(os.path.join(rundir, "fabm.yaml")):
@@ -62,6 +64,8 @@ def lnl(rundir, ncfile, groups=T.DEFAULT_GROUPS, use_clim_srp=False, cdom="none"
             ls = max(ls, np.log10(lo)) if lo else ls
             ls = min(ls, np.log10(hi)) if hi else ls
             m = m + ls
+            if scales is not None and kw.get("logscale", False):
+                scales[obs] = float(10 ** ls)
         d2 = (m - o) ** 2
         sd = S if np.isfinite(S).all() else np.sqrt(d2.sum() / (len(d2) - 1))
         out[obs] = float((-np.log(sd) - d2 / (2 * sd * sd)).sum())

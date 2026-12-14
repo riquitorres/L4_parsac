@@ -169,21 +169,29 @@ def plot_targets(dirs, groups, out):
     ncol = 4; nrow = int(np.ceil(len(sel) / ncol))
     fig, axs = plt.subplots(nrow, ncol, figsize=(4.6 * ncol, 2.7 * nrow + 0.6), squeeze=False)
     colors = {"best": "#3a6ea5", "prior": "#9c9c9c"}
-    scores = {k: L.lnl(str(d), "parsac_column.nc", groups) for k, d in dirs.items()}
+    scales = {k: {} for k in dirs}          # fitted scale factors: the panels show the model as the lnl compares it
+    scores = {k: L.lnl(str(d), "parsac_column.nc", groups, scales=scales[k]) for k, d in dirs.items()}
+    # model period (first run): observations outside it are not used by the lnl, so they are not plotted
+    tm, _ = L.model_series(str(d0 / "parsac_column.nc"), "time")
+    tlo, thi = float(np.min(tm)), float(np.max(tm))
     for ax, (obs, expr, kw, g) in zip(axs.flat, sel):
         f = d0 / obs
         if f.is_file():
             to, vo, _ = L.read_obs(str(f))
-            ax.plot(t0 + pd.to_timedelta(to, "D"), vo, "o", color="#f47230", ms=2.5, mec="none", label="obs", zorder=3)
+            to, vo = np.asarray(to), np.asarray(vo); inside = (to >= tlo) & (to <= thi)
+            ax.plot(t0 + pd.to_timedelta(to[inside], "D"), vo[inside], "o", color="#f47230", ms=2.5, mec="none",
+                    label=f"obs ({inside.sum()})", zorder=3)
         for k, d in dirs.items():
             try:
                 t, y = L.model_series(str(d / "parsac_column.nc"), expr)
             except (KeyError, NameError):
                 continue
-            ax.plot(t0 + pd.to_timedelta(t, "D"), y, color=colors.get(k, "#2a9d5c"), lw=1.1,
-                    label=f"{k} ({scores[k].get(obs, np.nan):.0f})")
+            sf = scales[k].get(obs)
+            ax.plot(t0 + pd.to_timedelta(t, "D"), y * (sf or 1), color=colors.get(k, "#2a9d5c"), lw=1.1,
+                    label=f"{k} ({scores[k].get(obs, np.nan):.0f})" + (f" x{sf:.2g}" if sf else ""))
+        ax.set_xlim(t0 + pd.to_timedelta(tlo, "D"), t0 + pd.to_timedelta(thi, "D"))
         if kw.get("logscale"): ax.set_yscale("log")
-        if kw.get("minimum"): ax.set_ylim(bottom=kw["minimum"] * 0.5)
+        if kw.get("minimum", 0) >= 1e-3: ax.set_ylim(bottom=kw["minimum"] * 0.5)   # tiny minima (ratios): auto
         ax.set_title(obs.replace("obs_", "").replace(".dat", "") + f"  [{g}]", fontsize=9, loc="left")
         ax.tick_params(labelsize=7); ax.legend(fontsize=6.5, frameon=False, loc="upper left")
         for s in ("top", "right"): ax.spines[s].set_visible(False)
