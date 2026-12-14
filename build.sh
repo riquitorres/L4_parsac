@@ -44,7 +44,9 @@ build_gotm() {
     -DFABM_ERSEM_BASE="$ERSEM_SRC" \
     -DFABM_DRAMA_MIXO_BASE="$DRAMA_MIXO_SRC" ${CMAKE_EXTRA:-}
   cmake --build "$BUILD" -j "${NPROC:-4}"
-  mkdir -p bin && cp "$BUILD/gotm" bin/gotm
+  # copy then rename: a plain cp rewrites bin/gotm in place, and runs starting meanwhile (a calibration job)
+  # crash (segfault/bus error); after mv running jobs keep the old file and new runs get the new one
+  mkdir -p bin && cp "$BUILD/gotm" bin/gotm.new && mv -f bin/gotm.new bin/gotm
   bin/gotm --version 2>/dev/null | head -3 || true
   echo "built $ROOT/bin/gotm"
 }

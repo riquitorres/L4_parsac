@@ -15,7 +15,9 @@ Groups (switch sets on/off, --targets):
   zoo  : Z1 heterotrophic nanoflagellates (flow cytometry; scale factor fitted: cell size not known), Z2 heterotrophic dinoflagellates, Z3 heterotrophic
          ciliates (microscopy)
   bact : B1 (flow cytometry LNA + HNA)
-  comp : (optional) composition ratios within one counting method, model groups mapped in COMP
+  comp : (optional) composition ratios within one counting method, model groups mapped in COMP, and log10 ratios
+         (LOGRATIO, 2026-12-14): microzooplankton:microphytoplankton (microscopy), HNAN:bacteria (flow cytometry)
+         and total heterotrophs:autotrophs (mixed methods); screened with tools/ratio_candidates.py
   viab : viability penalty when a group's annual mean at 10 m drops below a threshold (VIAB), fixed weight 1
   carb : surface DIC and pH, 2008-2014 (optional; TA is relaxed to a constant)
 
@@ -74,11 +76,35 @@ COMP = {
 }
 
 
-TOTAL_C = {"M1": "M1_c+M1_metc+M1_psapp"}     # groups without a protCTot/ZooCtot diagnostic in the output
+TOTAL_C = {"M1": "M1_c+M1_metc+M1_psapp", "B1": "B1_c"}     # groups without a protCTot/ZooCtot diagnostic
 
 
 def _csum(groups):
     return "+".join(TOTAL_C.get(g, f"{g}_{'ZooCtot' if g.startswith('Z') else 'protCTot'}") for g in groups)
+
+
+# Log10 ratios (group "comp"): (num + OFFSET) / (den + OFFSET), each side the sum of its groups at 10 m except Z4
+# (WP2 net: column mean), against obs files from samples of the same day (cross-method within 3 days;
+# tools/make_obs_comp.py). Same-sample ratios cancel the scatter the two groups share (patchiness, water mass,
+# method): 64 % of it for microzoo:microphyto, 23 % for HNAN:bacteria (tools/ratio_candidates.py). Ratios with
+# HNAN carbon (cell size assumed) get the fitted scale factor of the Z1 target, so only their pattern counts.
+# With M1, M1 joins P41 wherever P41 appears (the obs P41 here include Karenia).
+_SCALE = dict(estimate_scale_factor=True, min_scale_factor=0.2, max_scale_factor=5.0)
+LOGRATIO = {
+    "obs_ratio_microzoo.dat": (("Z2", "Z3"), ("P11", "P12", "P41"), {}),            # microscopy
+    "obs_ratio_hnanbact.dat": (("Z1",), ("B1",), _SCALE),                           # flow cytometry
+    "obs_ratio_zoophyto.dat": (("Z1", "Z2", "Z3", "Z4"), ("P11", "P12", "P41", "P5"), _SCALE),   # mixed
+}
+
+
+def _side(groups):
+    at10 = [g for g in groups if g != "Z4"]
+    parts = ([AT10(_csum(at10))] if at10 else []) + ([COLMEAN(_csum(("Z4",)))] if "Z4" in groups else [])
+    return "+".join(parts)
+
+
+def _logratio(num, den):
+    return f"(({_side(num)})+{COMP_OFFSET})/(({_side(den)})+{COMP_OFFSET})"
 
 
 def _frac(num, den):
@@ -101,6 +127,8 @@ def _viab(g, thr):
 
 
 TARGETS += [(obs, _frac(num, den), dict(logscale=False), "comp") for obs, (num, den) in COMP.items()]
+TARGETS += [(obs, _logratio(num, den), dict(logscale=True, minimum=1e-4, **kw), "comp")
+            for obs, (num, den, kw) in LOGRATIO.items()]
 TARGETS += [(f"obs_viab_{g.lower()}.dat", _viab(g, thr), dict(logscale=False, sd=VIAB_SD), "viab")
             for g, thr in VIAB.items()]
 
@@ -111,7 +139,8 @@ def cdom_targets(*_, **__):
     return []
 
 
-VIAB_M1 = dict(VIAB, P41=0.293)      # P41 threshold from obs_p41_nokarenia.dat
+VIAB_M1 = dict(VIAB, P41=0.293, M1=0.51)  # P41 from obs_p41_nokarenia.dat; M1 0.1 x mean of obs_m1.dat (2026-12-14:
+                                          # cal1 v5 let M1 die out, its own target cannot see below the 0.1 floor)
 
 
 def select(groups=DEFAULT_GROUPS, instances=None, **_):
@@ -130,6 +159,11 @@ def select(groups=DEFAULT_GROUPS, instances=None, **_):
             out.append((t[0], _frac(num, den + ("M1",))) + t[2:])
         elif t[0] == "obs_viab_p41.dat":
             out.append((t[0], _viab("P41", VIAB_M1["P41"])) + t[2:])
+            out.append(("obs_viab_m1.dat", _viab("M1", VIAB_M1["M1"])) + t[2:])
+        elif t[0] in LOGRATIO:
+            num, den, _ = LOGRATIO[t[0]]
+            add = lambda gs: gs + ("M1",) if "P41" in gs else gs
+            out.append((t[0], _logratio(add(num), add(den))) + t[2:])
         else:
             out.append(t)
     return out
@@ -146,12 +180,13 @@ CLASS = {
     "obs_z1.dat": "zoo", "obs_z2.dat": "zoo", "obs_z3.dat": "zoo", "obs_z4.dat": "zoo",
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
     "obs_comp_diatfrac.dat": "comp", "obs_comp_hdinofrac.dat": "comp",
+    **{obs: "comp" for obs in LOGRATIO}, "obs_viab_m1.dat": "viab",
     **{f"obs_viab_{g.lower()}.dat": "viab" for g in VIAB},
 }
 # classes outside the spread normalisation: fixed weight (the viability penalty is a constraint, not a fit)
 FIXED_WEIGHT = dict(viab=1.0)
 # W_c: groups and chl first; relaxed nutrients low (partly circular), bacteria and carbonate lower
-CLASS_WEIGHTS = dict(chl=1.0, phyto=1.0, zoo=1.0, nutrients=0.25, bact=0.5, carb=0.25, comp=0.5)   # comp: correlated with phyto/zoo
+CLASS_WEIGHTS = dict(chl=1.0, phyto=1.0, zoo=1.0, nutrients=0.25, bact=0.5, carb=0.25, comp=0.3)   # comp: correlated with phyto/zoo; 0.5 -> 0.3 when 3 log ratios joined the 2 fractions (2026-12-14)
 # S_c: PLACEHOLDER (all equal) until the first L4 Morris screen; then tools/class_spread.py results/screen_<variant>
 CLASS_SPREAD = dict(chl=126.1, phyto=213.4, zoo=151.3, nutrients=133.9, bact=317.2, carb=150.0)   # screen_v4 IQR; carb not screened (median)
 
