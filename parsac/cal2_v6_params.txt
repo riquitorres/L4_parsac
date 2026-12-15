@@ -1,5 +1,6 @@
 # calibration 2 on v6 (2026-12-13): the cal1 v5 set + the photosystem bounds (Lake Erie patch), tied over P11, P12,
 # P41, P5 and M1. Revisit the list when the cal1 v5 results are in. Z4_CRi_M1 split from Z4_CRi_P41 (2026-12-14).
+# 2026-12-15: PS_fmax dropped (unconstrained in cal2; fixed at 0.6 in fabm_v6.yaml), PS_cdeg range 0-4.
 P12_alpha
 Z3_CRi_P5
 P5_alpha
@@ -34,5 +35,4 @@ M1_alpha
 M1_DthCCu
 M1_PCo
 PS_cdeg
-PS_fmax
 Z4_CRi_M1

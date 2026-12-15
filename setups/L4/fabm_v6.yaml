@@ -417,7 +417,7 @@ instances:
       qxs2: 0.0
       qxs3: 0.0
       PScdeg: 0.0
-      PSfmax: 1.0
+      PSfmax: 0.6
     initialization:
       c: 10.0
       metc: 61.0
@@ -582,7 +582,7 @@ instances:
       qxs2: 0.0
       qxs3: 0.0
       PScdeg: 0.0
-      PSfmax: 1.0
+      PSfmax: 0.6
     initialization:
       c: 10.0
       metc: 61.0
@@ -714,7 +714,7 @@ instances:
       qxp2: 0.6
       qxp3: 0.03
       PScdeg: 0.0
-      PSfmax: 1.0
+      PSfmax: 0.6
     initialization:
       c: 5.9
       n: 0.0926
@@ -844,7 +844,7 @@ instances:
       qxp2: 0.6
       qxp3: 0.03
       PScdeg: 0.0
-      PSfmax: 1.0
+      PSfmax: 0.6
     initialization:
       c: 5.9
       n: 0.0926
@@ -909,7 +909,7 @@ instances:
       DthCCu: 0.2
       DthCCuH: 2.0
       PScdeg: 0.0
-      PSfmax: 1.0
+      PSfmax: 0.6
     initialization:
       c: 0.75
       metc: 0.2
