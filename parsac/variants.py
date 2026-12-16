@@ -27,7 +27,8 @@ def restart_for(st, variant):
     return r if r.is_file() else SETUPS / st / "restart_init.ncr"
 
 
-EXTRA_OUTPUT = {"M1": ["M1_c", "M1_metc", "M1_psapp", "M1_Chl"]}   # groups not in every variant (gotm.yaml is shared)
+EXTRA_OUTPUT = {"M1": ["M1_c", "M1_metc", "M1_psapp", "M1_Chl"],    # groups not in every variant (gotm.yaml is shared)
+                "P2": ["P2_protCTot", "P2_Chl"]}                    # nano-phytoplankton (v8)
 
 
 def add_group_output(d):

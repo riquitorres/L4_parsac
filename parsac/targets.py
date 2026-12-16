@@ -139,31 +139,46 @@ def cdom_targets(*_, **__):
     return []
 
 
+VIAB_P2 = 2.52      # 0.1 x mean of obs_p2.dat (tools/make_obs_p2.py; 2026-12-16)
 VIAB_M1 = dict(VIAB, P41=0.293, M1=0.51)  # P41 from obs_p41_nokarenia.dat; M1 0.1 x mean of obs_m1.dat (2026-12-14:
                                           # cal1 v5 let M1 die out, its own target cannot see below the 0.1 floor)
 
 
 def select(groups=DEFAULT_GROUPS, instances=None, **_):
-    """Targets of the groups. instances: model instance names of the variant (fabm.yaml); with M1 the P41 target,
-    the dinoflagellate side of the composition ratio and the P41 viability threshold change (see the module doc)."""
+    """Targets of the groups. instances: model instance names of the variant (fabm.yaml).
+    With M1 the P41 target, the dinoflagellate side of the composition ratio and the P41 viability threshold change
+    (see the module doc). With P2 (nano-phytoplankton, v8): target obs_p2.dat (flow cytometry NEUK + CRYPTO),
+    viability threshold VIAB_P2, and the heterotroph:autotroph ratio uses obs_ratio_zoophyto_nano.dat with P2 on the
+    autotroph side."""
     sel = [t for t in TARGETS if t[3] in groups]
-    if not instances or "M1" not in instances:
+    inst = set(instances or ())
+    m1, p2 = "M1" in inst, "P2" in inst
+    if not (m1 or p2):
         return sel
     out = []
     for t in sel:
-        if t[0] == "obs_p41.dat":
+        if m1 and t[0] == "obs_p41.dat":
             out.append(("obs_p41_nokarenia.dat",) + t[1:])
             out.append(("obs_m1.dat", AT10(TOTAL_C["M1"]), dict(logscale=True, minimum=0.1), "phyto"))
-        elif t[0] == "obs_comp_diatfrac.dat":
+        elif m1 and t[0] == "obs_comp_diatfrac.dat":
             num, den = COMP[t[0]]
             out.append((t[0], _frac(num, den + ("M1",))) + t[2:])
         elif t[0] == "obs_viab_p41.dat":
-            out.append((t[0], _viab("P41", VIAB_M1["P41"])) + t[2:])
-            out.append(("obs_viab_m1.dat", _viab("M1", VIAB_M1["M1"])) + t[2:])
+            out.append((t[0], _viab("P41", VIAB_M1["P41"] if m1 else VIAB["P41"])) + t[2:])
+            if m1:
+                out.append(("obs_viab_m1.dat", _viab("M1", VIAB_M1["M1"])) + t[2:])
+            if p2:
+                out.append(("obs_viab_p2.dat", _viab("P2", VIAB_P2)) + t[2:])
         elif t[0] in LOGRATIO:
             num, den, _ = LOGRATIO[t[0]]
-            add = lambda gs: gs + ("M1",) if "P41" in gs else gs
-            out.append((t[0], _logratio(add(num), add(den))) + t[2:])
+            add = (lambda gs: gs + ("M1",) if "P41" in gs else gs) if m1 else (lambda gs: gs)
+            name = t[0]
+            if p2 and t[0] == "obs_ratio_zoophyto.dat":
+                name, den = "obs_ratio_zoophyto_nano.dat", den + ("P2",)
+            out.append((name, _logratio(add(num), add(den))) + t[2:])
+        elif p2 and t[0] == "obs_p5.dat":
+            out.append(t)
+            out.append(("obs_p2.dat", AT10("P2_protCTot"), dict(logscale=True, minimum=0.1), "phyto"))
         else:
             out.append(t)
     return out
@@ -181,6 +196,7 @@ CLASS = {
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
     "obs_comp_diatfrac.dat": "comp", "obs_comp_hdinofrac.dat": "comp",
     **{obs: "comp" for obs in LOGRATIO}, "obs_viab_m1.dat": "viab",
+    "obs_p2.dat": "phyto", "obs_viab_p2.dat": "viab", "obs_ratio_zoophyto_nano.dat": "comp",
     **{f"obs_viab_{g.lower()}.dat": "viab" for g in VIAB},
 }
 # classes outside the spread normalisation: fixed weight (the viability penalty is a constraint, not a fit)

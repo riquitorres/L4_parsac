@@ -317,6 +317,9 @@ module ersem_drama_metazoa
       real(rk) :: Minprey,repw,mort
       ! ERSEM global parameters
       real(rk) :: R1R2
+      ! Dissolved share of voided (undigested) prey matter: sloppy feeding, excretion and leaching from faecal
+      ! material (2026-12-16; see the fvdDOM parameter)
+      real(rk) :: fvdDOM
       real(rk) :: pHCuH,pHH,pHK, pHmax, pHmin, pHopt 
       real(rk) :: SH, SK, Smax, Smin, Sopt 
       real(rk) :: Tlow, Topt 
@@ -363,6 +366,10 @@ contains
       call  self%get_parameter(self%ESD_Z,   'ESD_Z',  'um',  'characteristic length scale of organism',  default=300._rk)
     !   call  self%get_parameter(self%Bk,   'Bk',  'eV K-1',  'Bolzmann constant',  default=8.62e-05_rk) ALREADY IN SHARED
       call  self%get_parameter(self%CannAE,   'CannAE',  'dl',  'AE for cannibalism',  default=1._rk)
+      ! 2026-12-16: R1R2 was declared but never read, so the DOC split was undefined. fvdDOM is new; default 0 keeps
+      ! the earlier behaviour (all voided prey matter to POM).
+      call  self%get_parameter(self%R1R2,   'R1R2',  '-',  'labile (R1) fraction of the DOC released by zooplankton; the rest goes to semi-labile R2',  default=0.5_rk, minimum=0._rk, maximum=1._rk)
+      call  self%get_parameter(self%fvdDOM, 'fvdDOM', '-',  'fraction of voided (undigested) prey C, N and P released as dissolved organic matter (sloppy feeding, excretion, leaching from faecal material); the rest goes to POM (0 = all to POM)',  default=0._rk, minimum=0._rk, maximum=1._rk)
       call  self%get_parameter(self%CannCR,   'CannCR',  'dl',  'proportion of self-encounters (cannibalism) resulting in capture',  default=0.05_rk)
       call  self%get_parameter(self%CannuH,   'CannuH',  'dl',  'H for MC feedback on cannibalism',  default=8._rk)
       call  self%get_parameter(self%CannuK,   'CannuK',  'dl',  'K for MC feedback on cannibalism',  default=0.4_rk)
@@ -1569,10 +1576,14 @@ contains
             fZIRDc = Cvd*ZooCPtot  ! CHECK THIS MAKES SENSE?
             fZIRDp = ZooCPtot*(Pvd)/PMass  ! CHECK THIS MAKES SENSE?
             fZIRDn = ZooCPtot*(Nvd)/NMass  ! CHECK THIS MAKES SENSE?
+            ! fvdDOM share of the voided prey matter goes to DOM (C split R1/R2 by R1R2; N, P to R1); the rest to POM below
+            fZIRDc = fZIRDc + self%fvdDOM*voidC_Prot*ZooCPtot
+            fZIRDn = fZIRDn + self%fvdDOM*voidN_Prot*ZooCPtot/NMass
+            fZIRDp = fZIRDp + self%fvdDOM*voidP_Prot*ZooCPtot/PMass
             _SET_ODE_(self%id_R1c, + fZIRDc * self%R1R2) ! is this in mmol??
             _SET_ODE_(self%id_R2c, + fZIRDc * (1._rk-self%R1R2))
             ! Cvd might be DOC
-            fZIRPc = voidC_Prot*ZooCPtot + DthCC + DthMC ! CHECK THIS MAKES SENSE?
+            fZIRPc = (1._rk-self%fvdDOM)*voidC_Prot*ZooCPtot + DthCC + DthMC ! CHECK THIS MAKES SENSE?
             _SET_ODE_(self%id_RPc, fZIRPc) ! not clear was goes into dissolved and what into particualte
             ! -------------------------------
             ! Phosphorus
@@ -1591,9 +1602,9 @@ contains
             _SET_ODE_(self%id_RPs,sum(sprey*preysP/SiMass))
         
             ! CannCvd is equal to Ca in Kevins powersim
-            fZIRPn = voidN_Prot*ZooCPtot + (DthCC + DthMC)*self%NCopt ! not 100% sure on deaths
+            fZIRPn = (1._rk-self%fvdDOM)*voidN_Prot*ZooCPtot + (DthCC + DthMC)*self%NCopt ! not 100% sure on deaths
             _SET_ODE_(self%id_RPn, fZIRPn/NMass)
-            fZIRPp = voidP_Prot*ZooCPtot + (DthCC + DthMC)*PCoptT ! not 100% sure on deaths
+            fZIRPp = (1._rk-self%fvdDOM)*voidP_Prot*ZooCPtot + (DthCC + DthMC)*PCoptT ! not 100% sure on deaths
             _SET_ODE_(self%id_RPp, fZIRPp/PMass)
 
 

@@ -205,8 +205,14 @@ class Optimization(parsac.optimize.Optimization):
         shared = [(i, snames.index(nm)) for i, nm in enumerate(names) if nm in snames]
         for i, j in shared:
             pop[:len(order), i] = spop[order, j]
+        # ranges may have changed since the earlier run (e.g. CRi from the encounter model): clip to the new bounds
+        lo, hi = self.get_parameter_bounds(transform=True)
+        nclip = int(((pop < lo) | (pop > hi)).sum(axis=0).astype(bool).sum())
+        clipped = [names[i] for i in range(len(names)) if ((pop[:, i] < lo[i]) | (pop[:, i] > hi[i])).any()]
+        pop = np.clip(pop, lo, hi)
         print(f"initial population: {len(order)} of {n} members from the earlier run, {len(shared)} of {len(names)} "
-              f"parameters shared (others from the prior)")
+              f"parameters shared (others from the prior)"
+              + (f"; values clipped to the new bounds for {nclip}: {', '.join(clipped)}" if clipped else ""))
         return pop
 
     def __init__(self, **kwargs):

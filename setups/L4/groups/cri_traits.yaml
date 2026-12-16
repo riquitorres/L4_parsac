@@ -1,0 +1,66 @@
+# Trait ranges for tools/cri_prior.py (prior ranges of the zooplankton capture-rate indices CRi_p).
+# Ranges are [low, high]; sampled log-uniformly. ESD in um, velocities in m s-1, Czoo in pgC per organism.
+# Prey ESD ranges: L4 taxa of each group (judgement from the dominant genera; refine from the L4 species lists).
+# Size windows (s1, psOpt, s5 = minimum, optimum, maximum prey ESD as % of predator ESD, as swAlloGraz = 0):
+# optimum predator:prey ESD ratios after Hansen, Bjornsen & Hansen (1994): nanoflagellates ~3:1,
+# dinoflagellates ~1:1, ciliates ~8:1, copepods ~18:1. Window widths are judgement (wide, log-symmetric-ish).
+# OptCR: share of encountered prey of optimal size that a starved predator captures (Fortran default 0.2).
+# Protists: [0.2, 1]. With [0.05, 0.5] the medians were 3-7x below the Z2 grazing-chamber fit (CRi 0.0051 diatoms,
+# 0.0145 dinoflagellates) and microzooplankton died out in 1-D; literature clearance of ~40 um heterotrophic
+# dinoflagellates (a few uL per cell per h) needs most encounters with optimal prey to end in capture.
+# Copepods: [0.05, 0.5], medians (~0.001) in line with clearance of a few mL per copepod per day.
+# Created 2026-12-16. Updated 2026-12-16: sizes from the L4 conversion tables. Groups with from_taxa: true draw
+# (ESD, C per organism) from taxa_sizes (tools/l4_group_sizes.py: microscopy taxa with Menden-Deuer & Lessard volumes
+# and C per cell; WP2 copepods with Atkinson's L4 length-mass conversions), weighted by their 2011-2018 mean
+# biomass. The other groups (flow cytometry) keep ranges around the L4 AFC ESDs.
+
+taxa_sizes: setups/L4/groups/l4_taxa_sizes.csv
+
+turbulence_eps: [1.0e-9, 1.0e-6]   # m2 s-3; stratified interior to wind/tide mixing at L4 (to check against GOTM eps)
+
+prey:
+  B1:  {ESD: [0.4, 0.7], motile: 0}    # bacteria (AFC: 0.5 um)
+  P5:  {ESD: [1.4, 2.1], motile: 0}    # Synechococcus (L4 size fractionation median 1.72 um)
+  P11: {from_taxa: true, motile: 0}    # cold-water diatoms (Chaetoceros socialis 41 %); median 11 um
+  P12: {from_taxa: true, motile: 0}    # warm/cosmopolitan diatoms (Guinardia delicatula 20 %); median 25 um
+  P41: {from_taxa: true, motile: 1}    # phototrophic + mixotrophic dinoflagellates; median 28 um
+  M1:  {ESD: [18, 25],   motile: 1}    # Karenia mikimotoi (L4 table 20 um)
+  P2:  {ESD: [3.5, 7],   motile: 1}    # nano-phytoplankton incl. cryptophytes (AFC NEUK 5.4, CRYPTO 5.5 um)
+  Z1:  {ESD: [2, 5],     motile: 1}    # heterotrophic nanoflagellates (AFC, 3 um assumed)
+  Z2:  {from_taxa: true, motile: 1}    # heterotrophic dinoflagellates (Gyrodinium spirale 37 %); median 60 um
+  Z3:  {from_taxa: true, motile: 1}    # heterotrophic ciliates (Askenasia 58 %); median 48 um
+
+predators:
+  Z1:
+    feeding: interception flagellate (optimum 3:1)
+    ESD: [2, 5]
+    a: 0.216
+    b: 0.939
+    window: {s1: 10, psOpt: 33, s5: 150}   # s5 100 -> 150 (2026-12-16): HNAN also take prey up to their own size and beyond
+    prey: {B1: [0.2, 1.0], P5: [0.2, 1.0], P11: [0.2, 1.0], P2: [0.2, 1.0]}
+  Z2:
+    feeding: engulfment / pallium dinoflagellate (optimum 1:1)
+    from_taxa: true
+    ESD: [20, 80]
+    a: 0.216
+    b: 0.939
+    window: {s1: 5, psOpt: 100, s5: 300}   # s1 10 -> 5 (2026-12-16): Gyrodinium also takes ~5 um flagellates (cryptophytes)
+    prey: {P12: [0.2, 1.0], P41: [0.2, 1.0], Z1: [0.2, 1.0], Z3: [0.2, 1.0], P11: [0.2, 1.0], M1: [0.2, 1.0], P2: [0.2, 1.0]}
+  Z3:
+    feeding: filter/raptorial ciliate (optimum 8:1)
+    from_taxa: true
+    ESD: [20, 70]
+    a: 0.154
+    b: 1.0
+    window: {s1: 2, psOpt: 12.5, s5: 50}
+    prey: {P5: [0.2, 1.0], P12: [0.2, 1.0], Z1: [0.2, 1.0], Z2: [0.2, 1.0], B1: [0.2, 1.0], P2: [0.2, 1.0]}
+  Z4:
+    feeding: copepod, feeding-current and ambush (optimum 18:1)
+    from_taxa: true      # WP2 copepods: ESD 245-614 um, 0.9-16 ug C (5-95 %)
+    metazoan: true
+    ESD: [250, 1000]
+    Czoo: [5.0e5, 1.0e7]     # 0.5-10 ug C: small copepods (Oithona, Paracalanus) to Calanus copepodites
+    ZooMot: [5.0e-4, 3.0e-3]
+    window: {s1: 1, psOpt: 5.5, s5: 25}
+    prey: {P11: [0.05, 0.5], P12: [0.05, 0.5], P5: [0.05, 0.5], P41: [0.05, 0.5], Z1: [0.05, 0.5],
+           Z2: [0.05, 0.5], M1: [0.05, 0.5], Z3: [0.05, 0.5], P2: [0.05, 0.5]}
