@@ -15,6 +15,9 @@ Grazers (prey-specific parameters copied from the slot of the most similar prey)
   (tools/v8_sens.py, g_z3-0.1: Z1 2.34e-4, Z2 1.96e-3, Z3 0.1, Z4 2.52e-2); "encounter" = encounter-model medians
   (tools/cri_prior.py: Z1 0, Z2 8.6e-8, Z3 4.6e-3, Z4 9.4e-8; P2 then grows to ~45 mg C m-3 and ciliates to ~17).
 restart_v8.ncr = restart_v7.ncr + P2 (P41's yaml initial state scaled to SEED mg C m-3 of C, uniform in depth).
+For cal6 (warm start from cal4) build v7 first with the v6 CRi kept for the links left fixed (2026-12-16):
+  python tools/make_v7.py --keep-cri --cri-z4-z3 0.000416 && python tools/make_v8.py
+With the encounter-model CRi on the fixed links the cal4 members fall to lnl -3681 (HNAN, P5, Karenia, P2 die).
 Usage: python tools/make_v8.py [--seed 1.0] [--p2-cri start|encounter]"""
 import argparse, copy, shutil, sys
 from pathlib import Path
