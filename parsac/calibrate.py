@@ -158,6 +158,9 @@ class Optimization(parsac.optimize.Optimization):
     t_start = None         # time.monotonic() at program start: the budget counts from there
     init_from = None       # (population, fitness, names) of an earlier run: warm start of a new optimisation
     init_frac = 1.0        # share of the new population taken from init_from (rest: prior sample, keeps diversity)
+    init_new_sd = None     # with init_from: parameters new to the earlier run start near their prior mean in the carried
+                           # members (normal, this fraction of the prior sd); None = prior sample as before
+    prior_center = {}      # free name -> (mean, sd) in the transformed space
     db_path = None         # results database (for the members of the initial population evaluated in earlier jobs)
     paused = False         # set when run_async pauses (the pool is then stopped without waiting)
     margin = float(os.environ.get("PARSAC_CHUNK_MARGIN", 300))   # seconds kept free at the end of a chunk (pause, shutdown, resubmission)
@@ -205,13 +208,23 @@ class Optimization(parsac.optimize.Optimization):
         shared = [(i, snames.index(nm)) for i, nm in enumerate(names) if nm in snames]
         for i, j in shared:
             pop[:len(order), i] = spop[order, j]
+        new = [i for i, nm in enumerate(names) if nm not in snames]
+        if self.init_new_sd is not None and new:
+            # carried members keep the earlier run's balance; a prior draw of the new parameters (e.g. the P2 group and
+            # its grazing in cal6) breaks it (cal6test generation 0: best -1584 against +250 at the prior means)
+            rng = np.random.default_rng(12345)
+            for i in new:
+                mu, sd = self.prior_center[names[i]]
+                pop[:len(order), i] = mu + self.init_new_sd * sd * rng.standard_normal(len(order))
         # ranges may have changed since the earlier run (e.g. CRi from the encounter model): clip to the new bounds
         lo, hi = self.get_parameter_bounds(transform=True)
         nclip = int(((pop < lo) | (pop > hi)).sum(axis=0).astype(bool).sum())
         clipped = [names[i] for i in range(len(names)) if ((pop[:, i] < lo[i]) | (pop[:, i] > hi[i])).any()]
         pop = np.clip(pop, lo, hi)
         print(f"initial population: {len(order)} of {n} members from the earlier run, {len(shared)} of {len(names)} "
-              f"parameters shared (others from the prior)"
+              f"parameters shared (others from the prior"
+              + (f"; in the carried members near the prior mean, sd x {self.init_new_sd:g})" if self.init_new_sd is not None
+                 else ")")
               + (f"; values clipped to the new bounds for {nclip}: {', '.join(clipped)}" if clipped else ""))
         return pop
 
@@ -407,6 +420,9 @@ if __name__ == "__main__":
     a.add_argument("--init-frac", type=float, default=1.0, metavar="F",
                    help="with --init-from: share of the new population taken from the earlier run's best members; the "
                         "rest is a prior sample (use < 1 when the earlier population has converged, e.g. 0.5)")
+    a.add_argument("--init-new-sd", type=float, default=None, metavar="S",
+                   help="with --init-from: parameters the earlier run did not have start, in the carried members, at "
+                        "their prior mean + S x prior sd x N(0,1) (S = 0: exactly the mean) instead of a prior draw")
     p = a.parse_args()
 
     class_weights = T.parse_weights(p.weights)
@@ -448,7 +464,7 @@ if __name__ == "__main__":
             d = dict(np.load(ckpt, allow_pickle=False)); d["done"] = np.array(False)
             np.savez(ckpt, **d)      # same keys; de_resume continues from generation igen
             print(f"reopened {ckpt}: generation {st['igen']} -> up to {p.maxgen}")
-    cfg["de"] = dict(strategy=p.strategy, F=p.F, init_from=p.init_from, init_frac=p.init_frac)
+    cfg["de"] = dict(strategy=p.strategy, F=p.F, init_from=p.init_from, init_frac=p.init_frac, init_new_sd=p.init_new_sd)
     db.with_suffix("").with_suffix(".config.json").write_text(json.dumps(cfg, indent=1))
     experiment = Optimization(max_workers=p.workers, db_file=str(db))
     experiment.db_path = db
@@ -461,6 +477,11 @@ if __name__ == "__main__":
         sst = de_resume.load_state(sck)
         experiment.init_from = (sst["population"], sst["fitness"], snames)
         experiment.init_frac = p.init_frac
+        experiment.init_new_sd = p.init_new_sd
+        for par in params.values():
+            free, dist, *_ = prior(par)
+            experiment.prior_center[free] = (float(dist.kwds.get("loc", dist.args[2] if len(dist.args) > 2 else 0)),
+                                             float(dist.kwds.get("scale", dist.args[3] if len(dist.args) > 3 else 1)))
     experiment.popfactor = p.popfactor
     if p.chunk is not None and not p.test:
         experiment.checkpoint = ckpt
