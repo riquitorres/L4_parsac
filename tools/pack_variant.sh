@@ -8,10 +8,10 @@
 set -e
 cd "$(dirname "$0")/.."
 VARIANT=${1:-v1}
-STATIONS=$(python3 -c "import sys; sys.path.insert(0, 'parsac'); import variants as V; print(' '.join(V.STATIONS))")
+STATIONS=$(python3 -c "import sys; sys.path.insert(0, 'parsac'); import variants as V; print(' '.join(V.ALL_STATIONS))")
 files=()
 for st in $STATIONS; do
-  for f in setups/$st/fabm_$VARIANT.yaml setups/$st/restart_$VARIANT.ncr setups/$st/gotm.yaml setups/$st/*.dat \
+  for f in setups/$st/fabm_$VARIANT.yaml setups/$st/restart_$VARIANT.ncr setups/$st/gotm.yaml setups/$st/*.dat setups/$st/*.txt \
            setups/$st/temp_prof_* setups/$st/sal_prof_*; do
     if [ -f "$f" ]; then files+=("$f"); else echo "note: $f missing locally"; fi
   done

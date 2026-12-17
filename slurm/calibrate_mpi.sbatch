@@ -16,6 +16,7 @@
 # Run directory on Scylla: /scyllapfs/scratch/rict/run/L4_parsac (submit from its root). After the Morris screen:
 #   test first:  sbatch --nodes=2 --time=01:00:00 --export=ALL,VARIANT=v4,TAG=cal1,MAXGEN=2 slurm/calibrate_mpi.sbatch
 #   sbatch --export=ALL,VARIANT=v4,TAG=cal1 slurm/calibrate_mpi.sbatch
+# STATIONS default L4; both stations (one parameter set): STATIONS=L4+E1 (needs setups/E1/restart_<VARIANT>.ncr).
 # PARAMS default parsac/cal1_v4_params.txt (30); TARGETS default base+phyto+zoo+bact+viab+comp ('+' separates; drop
 #   +comp to leave out the composition ratios).
 #   continue a finished run (checkpoint in results/): add MAXGEN=<total>,EXTRA="--reopen --strategy best" (needs CHUNK)
@@ -126,7 +127,8 @@ echo "FI_PROVIDER=$FI_PROVIDER I_MPI_FABRICS=$I_MPI_FABRICS I_MPI_OFI_LIBRARY_IN
 
 ARGS=(parsac/calibrate.py --variant "${VARIANT:?set VARIANT}" --params "$PARAMS"
       --workers "$W" --maxgen "${MAXGEN:-80}" --popfactor "${POPFACTOR:-9.8}" --spinup "$SPINUP"
-      --catalogue "$CATALOGUE" --targets "${TARGETS:-base+phyto+zoo+bact+viab+comp}" ${TAG:+--tag "$TAG"} ${EXTRA:-})
+      --catalogue "$CATALOGUE" --targets "${TARGETS:-base+phyto+zoo+bact+viab+comp}" --stations "${STATIONS:-L4}"
+      ${TAG:+--tag "$TAG"} ${EXTRA:-})
 # Which MPI is in use: mpirun (first on PATH: the conda env comes after the modules, so a conda MPI wins) and the
 # library mpi4py is linked to must be the same MPI, or the worker spawn fails.
 echo "mpirun: $(command -v mpirun) | srun: $(command -v srun)"
@@ -194,7 +196,7 @@ echo "$(date) exit $rc after $SECONDS s"
 if [ -n "${CHUNK:-}" ] && [ ! -f "$FAILED" ] && { [ "$rc" = 99 ] || [ -f "$PAUSED" ]; }; then   # paused: queue the next chunk
   if [ $((N + 1)) -ge "${MAX_CHUNKS:-40}" ]; then echo "MAX_CHUNKS reached; resubmit by hand to continue"; exit 0; fi
   sbatch --nodes="$SLURM_NNODES" --time="${JOB_TIME:-00:30:00}" \
-    --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",TARGETS="${TARGETS:-}",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",GOTM_TIMEOUT="${GOTM_TIMEOUT:-0}",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
+    --export=ALL,VARIANT="$VARIANT",TAG="${TAG:-}",CATALOGUE="$CATALOGUE",PARAMS="$PARAMS",TARGETS="${TARGETS:-}",STATIONS="${STATIONS:-L4}",MAXGEN="${MAXGEN:-80}",POPFACTOR="${POPFACTOR:-9.8}",SPINUP="$SPINUP",EXTRA="${EXTRA:-}",LAUNCH="${LAUNCH:-mpirun}",FI_PROVIDER="$FI_PROVIDER",I_MPI_FABRICS="$I_MPI_FABRICS",I_MPI_PIN_PROCESSOR_LIST="$I_MPI_PIN_PROCESSOR_LIST",CHUNK="$CHUNK",GOTM_TIMEOUT="${GOTM_TIMEOUT:-0}",JOB_TIME="${JOB_TIME:-00:30:00}",MAX_CHUNKS="${MAX_CHUNKS:-40}",CHUNK_N=$((N + 1)),FRESH=0 \
     "$SLURM_SUBMIT_DIR/slurm/calibrate_mpi.sbatch"
   exit 0
 fi

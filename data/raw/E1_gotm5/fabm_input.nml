@@ -1,0 +1,44 @@
+&observations
+   variable='mole_fraction_of_carbon_dioxide_in_air'
+   constant_value=385.
+/
+&observations
+   variable='absorption_of_silt'
+   constant_value= 0.04!0.04 !0.07
+/
+!&observations
+!   variable='bottom_stress'
+!   constant_value=0.
+!/
+&observations
+    variable = 'relax_N3/target'
+    file = 'nut_prof_2008-2018_no3.txt'
+/
+&observations
+    variable = 'relax_N3/rate'
+    file = 'nut_relax_rate_Nov_Feb_grad.txt'
+/
+&observations
+    variable = 'relax_N1/target'
+    file = 'nut_prof_2008-2018_po4.txt'
+/
+&observations
+    variable = 'relax_N1/rate'
+    file = 'nut_relax_rate_Nov_Feb_grad.txt'
+/
+&observations
+    variable = 'relax_N4/target'
+    file = 'nut_prof_2008-2018_amm.txt'
+/
+&observations
+    variable = 'relax_N4/rate'
+    file = 'nut_relax_rate_Nov_Feb_grad.txt'
+/
+&observations
+    variable = 'relax_N5/target'
+    file = 'nut_prof_2008-2018_si.txt'
+/
+&observations
+    variable = 'relax_N5/rate'
+    file = 'nut_relax_rate_Nov_Feb_grad.txt'
+/

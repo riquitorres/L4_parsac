@@ -313,6 +313,7 @@ async def single_run(experiment, values):
 def setup_from_args(p):
     """Shared by calibrate.py, screen.py and monitor.py: (dirs, params, targets)."""
     p.targets = p.targets.replace("+", ",")     # '+' allowed as separator (EXTRA in slurm/calibrate_mpi.sbatch: no commas)
+    p.stations = p.stations.replace("+", ",")   # same for STATIONS (e.g. L4+E1)
     dirs = V.prepare(p.variant, p.stations.split(","), work=p.work, quiet=getattr(p, "quiet", False))
     missing = [st for st, d in dirs.items() if not (d / "restart_init.ncr").is_file()]
     if missing:     # the runs start from restart_init.ncr (gotm_env); *.ncr files are not in git (job 16507)

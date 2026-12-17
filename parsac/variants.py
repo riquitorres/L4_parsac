@@ -4,7 +4,8 @@ A variant is the name of a fabm yaml in setups/<ST>/: fabm_<variant>.yaml, e.g.
   v1           the 2025 L4 yaml (2024-ARF/parsac/L4_v4) ported to the current code (tools/make_l4_yaml.py)
 
 prepare() makes work/<variant>/<ST>/ = everything in setups/<ST>/ except the fabm_*.yaml and restart_*.ncr files,
-plus fabm.yaml (= fabm_<variant>.yaml) and restart_init.ncr. The restart is setups/<ST>/restart_<variant>.ncr if it
+plus fabm.yaml (= fabm_<variant>.yaml) and restart_init.ncr. One parameter set: a station without its own
+fabm_<variant>.yaml (E1) uses setups/L4/fabm_<variant>.yaml. The restart is setups/<ST>/restart_<variant>.ncr if it
 exists (made by spinup.py with the current executable), otherwise setups/<ST>/restart_init.ncr if that exists,
 otherwise none (cold start from the fabm.yaml initial values: spinup.py --cold). parsac does not copy *.nc files,
 hence the .ncr extension.
@@ -15,7 +16,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 SETUPS = ROOT / "setups"
 WORK = ROOT / "work"
-STATIONS = ["L4"]          # E1 to follow (same parameter set)
+STATIONS = ["L4"]          # default for calibrate/screen/spinup; E1: --stations L4,E1 (same parameter set)
+ALL_STATIONS = ["L4", "E1"]
 
 
 def variants():
@@ -103,7 +105,8 @@ def prepare(variant, stations=STATIONS, work=WORK, quiet=False, trim=True):
         for f in src.iterdir():
             if f.is_file() and not f.name.startswith(("fabm_", "restart_")):
                 shutil.copy2(f, d / f.name)
-        shutil.copy2(src / f"fabm_{variant}.yaml", d / "fabm.yaml")
+        fy = src / f"fabm_{variant}.yaml"
+        shutil.copy2(fy if fy.is_file() else SETUPS / STATIONS[0] / fy.name, d / "fabm.yaml")
         add_group_output(d)
         saved = trim_forcing(d) if trim else 0
         r = restart_for(st, variant)

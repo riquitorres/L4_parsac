@@ -21,7 +21,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 VARS = (["total_chlorophyll", "N1_p", "N3_n", "N4_n", "N5_s", "O2_o", "O3_c", "O3_TA", "B1_c", "R1_c", "R2_c", "R3_c",
          "R4_c", "R6_c", "R8_c"] + [f"P{i}_c" for i in (11, 12, 41, 5)] + [f"Z{i}_c" for i in (1, 2, 3, 4)])
-STOP = {"L4": "2012-01-01 00:00:00"}       # end of the spin-up cycle per station (one forcing year)
+STOP = {"L4": "2012-01-01 00:00:00", "E1": "2010-01-01 00:00:00"}       # end of the spin-up cycle per station (one forcing year)
 
 
 def annual_means(f):

@@ -1,4 +1,4 @@
-"""Calibration targets for L4 (E1 to follow): (obs file, expression on parsac_column.nc, likelihood kwargs, group).
+"""Calibration targets for L4 and E1: (obs file, expression on parsac_column.nc, likelihood kwargs, group).
 
 Arrays are (time, z, lat, lon); z index -1 = surface layer. numpy functions are available in expressions without
 prefix. Obs files: tools/make_obs_l4.py (no sd column: parsac estimates the sd per target, log10 scale).
@@ -21,6 +21,12 @@ Groups (switch sets on/off, --targets):
   viab : viability penalty when a group's annual mean at 10 m drops below a threshold (VIAB), fixed weight 1
   carb : surface DIC and pH, 2008-2014 (optional; TA is relaxed to a constant)
 
+Stations: the target list is shared; a station uses a target only if its obs file is in setups/<ST>/ (calibrate.py
+build()). E1 (tools/make_obs_e1.py, tools/make_obs_afc_e1.py) has no microscopy and no HNAN, so only chl (when a
+chl file exists), nutrients, P5, P2, B1 and DIC; being stratified, it also has targets at the other sampling depths
+(E1_DEPTH, AT(var, z)): 60 m in the default groups, 0/2-40 m in the optional group "prof"; DIC also at 60 m ("carb"). L4 has no *_<z>m files. The viability pseudo-obs
+(obs_viab_*.dat) are only in setups/L4: thresholds are L4 values (VIAB) and the parameters are shared.
+
 Variants with the Karenia CM group M1 (v5; select(..., instances=...)): in "phyto" the P41 target is
 obs_p41_nokarenia.dat (P41 without Karenia mikimotoi and Karlodinium veneficum, 64 % of the P41 carbon;
 tools/make_obs_p41_nokarenia.py) and M1 has its own target (obs_m1.dat); in "comp" M1 joins P41 among the
@@ -34,6 +40,12 @@ _K10 = f"argmin(abs({_ZC}-10.),axis=1)[:,None,:,:]"
 
 def AT10(var):
     return f"take_along_axis({var}, {_K10}, 1)[:,0,0,0]"
+
+
+def AT(var, depth):
+    """var at the layer whose centre is nearest `depth` m below the surface (AT(var, 10) == AT10(var))."""
+    k = f"argmin(abs({_ZC}-{float(depth)}),axis=1)[:,None,:,:]"
+    return f"take_along_axis({var}, {k}, 1)[:,0,0,0]"
 
 
 def COLMEAN(var):
@@ -62,6 +74,11 @@ TARGETS = [
     ("obs_z3.dat", AT10("Z3_ZooCtot"), dict(logscale=True, minimum=0.1), "zoo"),
     ("obs_b1.dat", AT10("B1_c"), dict(logscale=True, minimum=1.0), "bact"),
     ("obs_dic.dat", "O3_c[:,-1,0,0]", dict(logscale=False), "carb"),
+    # E1 CTD fluorescence 2014-2017 (tools/make_obs_fluor_e1.py): mixed sensors, drifting vs HPLC -> shape/timing only
+    ("obs_fluor.dat", AT10("total_chlorophyll"), dict(logscale=True, minimum=0.05, estimate_scale_factor=True,
+                                                     min_scale_factor=0.1, max_scale_factor=10.0), "fluor"),
+    # E1 only (stratified, 75 m): nutrients, P5, B1 at the other sampling depths (E1_DEPTH below); P2 in select()
+    ("obs_dic_60m.dat", AT("O3_c", 60), dict(logscale=False), "carb"),
     ("obs_ph.dat", "O3_pH[:,-1,0,0]", dict(logscale=False), "carb"),
 ]
 
@@ -126,6 +143,28 @@ def _viab(g, thr):
     return f"minimum(log10(maximum({run}, 1e-12)/{thr}), 0.)"
 
 
+# E1 depth targets: obs_<v>_<z>m.dat (tools/make_obs_e1.py, make_obs_afc_e1.py). 60 m (below the summer
+# thermocline) in the default groups; 0/2-40 m in the optional group "prof" (every depth is a target of its own class,
+# so "prof" multiplies the E1 weight of nutrients/P5/B1: use with lower class weights or as a check).
+E1_DEPTH = {   # obs stem: (model expression, kwargs, group, depths [m]); class: E1_CLASS, else by group
+    "no3": ("N3_n", dict(logscale=True, minimum=0.1), "base", (0, 20, 30, 40, 60)),
+    "po4": ("N1_p", dict(logscale=True, minimum=0.02), "base", (0, 20, 30, 40, 60)),
+    "nh4": ("N4_n", dict(logscale=True, minimum=0.05), "base", (0, 20, 30, 40, 60)),
+    "si": ("N5_s", dict(logscale=True, minimum=0.1), "base", (0, 20, 30, 40, 60)),
+    "p5": ("P5_protCTot", dict(logscale=True, minimum=0.1), "phyto", (2, 20, 30, 40, 60)),
+    "b1": ("B1_c", dict(logscale=True, minimum=1.0), "bact", (2, 20, 30, 40, 60)),
+    "p2": ("P2_protCTot", dict(logscale=True, minimum=0.1), "phyto", (2, 20, 30, 40, 60)),   # variants with P2
+    "chl": ("total_chlorophyll", dict(logscale=True, minimum=0.05), "base", (0, 20, 30, 40, 60)),   # HPLC 2002-2013
+}
+E1_CLASS = {"chl": "chl"}
+
+
+def _e1_depth(stem):
+    expr, kw, grp, depths = E1_DEPTH[stem]
+    return [(f"obs_{stem}_{z}m.dat", AT(expr, z), dict(kw), grp if z == 60 else "prof") for z in depths]
+
+
+TARGETS += [t for stem in E1_DEPTH if stem != "p2" for t in _e1_depth(stem)]
 TARGETS += [(obs, _frac(num, den), dict(logscale=False), "comp") for obs, (num, den) in COMP.items()]
 TARGETS += [(obs, _logratio(num, den), dict(logscale=True, minimum=1e-4, **kw), "comp")
             for obs, (num, den, kw) in LOGRATIO.items()]
@@ -179,6 +218,7 @@ def select(groups=DEFAULT_GROUPS, instances=None, **_):
         elif p2 and t[0] == "obs_p5.dat":
             out.append(t)
             out.append(("obs_p2.dat", AT10("P2_protCTot"), dict(logscale=True, minimum=0.1), "phyto"))
+            out += [t for t in _e1_depth("p2") if t[3] in groups]
         else:
             out.append(t)
     return out
@@ -194,6 +234,9 @@ CLASS = {
     "obs_p41_nokarenia.dat": "phyto", "obs_m1.dat": "phyto",
     "obs_z1.dat": "zoo", "obs_z2.dat": "zoo", "obs_z3.dat": "zoo", "obs_z4.dat": "zoo",
     "obs_b1.dat": "bact", "obs_dic.dat": "carb", "obs_ph.dat": "carb",
+    "obs_dic_60m.dat": "carb", "obs_fluor.dat": "chl",
+    **{f"obs_{stem}_{z}m.dat": E1_CLASS.get(stem, {"base": "nutrients"}.get(v[2], v[2]))
+       for stem, v in E1_DEPTH.items() for z in v[3]},
     "obs_comp_diatfrac.dat": "comp", "obs_comp_hdinofrac.dat": "comp",
     **{obs: "comp" for obs in LOGRATIO}, "obs_viab_m1.dat": "viab",
     "obs_p2.dat": "phyto", "obs_viab_p2.dat": "viab", "obs_ratio_zoophyto_nano.dat": "comp",
