@@ -8,7 +8,9 @@ Raw files: data/raw/E1_AFC/ (copies of 2024-ARF/data/E1/E1_AFCdata_*.xlsx), 2014
 2017), averaged here. The 2016 file repeats 2014-2015; for 2019 there are two versions (200113, 220830): the newest
 file of each year wins (the date in the name; files without one are the oldest).
 
-Not at E1: HNAN (heterotrophic nanoflagellates; the column is empty in every file), so there is no Z1 target;
+Not at E1: HNAN (heterotrophic nanoflagellates). The column is empty in every file 2014-2024, and the BODC metadata
+of each file lists the E1 heterotrophs as HNA and LNA bacteria only (not measured, not missing); the WCO monthly
+series has no E1 HNAN either. So there is no Z1 target and no HNAN:bacteria ratio at E1;
 no microscopy, so no P11/P12/P41/Z2/Z3 targets (and no "comp" microscopy ratios).
 
 Outputs:
@@ -17,7 +19,7 @@ Outputs:
   setups/E1/obs_p2.dat               NEUK + CRYPTO carbon, 10 m (as setups/L4/obs_p2.dat)
   setups/E1/obs_b1.dat               HNA + LNA carbon, 10 m
   setups/E1/obs_{p5,p2,b1}_<z>m.dat  the same at 2 (surface sample), 20, 30, 40 and 60 m
-  setups/E1/obs_afc_<group>.dat      PEUK, NEUK, CRYPTO, COCCO at 10 m, for later use
+  setups/E1/obs_afc_<group>.dat      PEUK, NEUK, CRYPTO, COCCO, PCYSTIS, DINO at 10 m, for later use (as L4)
 and the viability thresholds (0.1 x mean of the 10 m obs) for parsac/targets.py VIAB_E1.
 Usage:  python tools/make_obs_afc_e1.py [--raw data/raw/E1_AFC]
 """
@@ -84,7 +86,7 @@ if __name__ == "__main__":
         write(dz["SYN_C"], f"obs_p5_{z}m.dat", f"Synechococcus (flow cytometry), {z} m, mg C m-3")
         write(dz["NANO_C"], f"obs_p2_{z}m.dat", f"nano-phytoplankton NEUK + CRYPTO (flow cytometry), {z} m, mg C m-3")
         write(dz["BACT_C"], f"obs_b1_{z}m.dat", f"bacteria HNA + LNA (flow cytometry), {z} m, mg C m-3")
-    for g in ("PEUK", "NEUK", "CRYPTO", "COCCO"):
+    for g in ("PEUK", "NEUK", "CRYPTO", "COCCO", "PCYSTIS", "DINO"):      # same set as L4 (make_obs_afc.py)
         write(z10[g + "_C"], f"obs_afc_{g.lower()}.dat", f"{g} (flow cytometry, ESD {ESD[g]} um), 10 m, mg C m-3")
     print(f"viability thresholds (0.1 x mean at 10 m) for parsac/targets.py VIAB_E1: "
           f"P5={0.1 * p5.mean():.3g}, P2={0.1 * p2.mean():.3g}")

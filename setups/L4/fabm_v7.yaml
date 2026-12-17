@@ -1002,19 +1002,19 @@ instances:
       AEo_p1: 0.45
       PreduH_p1: 8.0
       PreduK_p1: 0.6
-      CRi_p1: 0.000548047
+      CRi_p1: 0.002042
       NxH_p1: 0.5
       AEm_p2: 0.672044
       AEo_p2: 0.4
       PreduH_p2: 15.0
       PreduK_p2: 0.6
-      CRi_p2: 0.000382117
+      CRi_p2: 0.01919
       NxH_p2: 0.5
       AEm_p3: 0.200155
       AEo_p3: 0.1
       PreduH_p3: 8.0
       PreduK_p3: 0.6
-      CRi_p3: 0.0520371
+      CRi_p3: 3.162e-06
       NxH_p3: 0.5
       fvdDOM: 0.0
       R1R2: 0.5
@@ -1107,37 +1107,37 @@ instances:
       AEo_p1: 0.3
       PreduH_p1: 8.0
       PreduK_p1: 0.4
-      CRi_p1: 0.00514
+      CRi_p1: 0.0001226
       NxH_p1: 0.5
       AEm_p2: 0.84703
       AEo_p2: 0.4
       PreduH_p2: 6.0
       PreduK_p2: 0.25
-      CRi_p2: 0.0145
+      CRi_p2: 0.001343
       NxH_p2: 0.5
       AEm_p3: 0.503949
       AEo_p3: 0.4
       PreduH_p3: 8.0
       PreduK_p3: 0.6
-      CRi_p3: 0.000669294
+      CRi_p3: 3.162e-06
       NxH_p3: 0.5
       AEm_p4: 0.218495
       AEo_p4: 0.4
       PreduH_p4: 6.0
       PreduK_p4: 0.7
-      CRi_p4: 0.000529701
+      CRi_p4: 0.007928
       NxH_p4: 0.5
       AEm_p5: 0.2547
       AEo_p5: 0.1
       PreduH_p5: 10.0
       PreduK_p5: 0.8
-      CRi_p5: 0.00514
+      CRi_p5: 0.0001226
       NxH_p5: 0.5
       AEm_p6: 0.84703
       AEo_p6: 0.4
       PreduH_p6: 6.0
       PreduK_p6: 0.25
-      CRi_p6: 0.0145
+      CRi_p6: 0.001343
       NxH_p6: 0.5
       fvdDOM: 0.0
       R1R2: 0.5
@@ -1233,31 +1233,31 @@ instances:
       AEo_p1: 0.4
       PreduH_p1: 8.0
       PreduK_p1: 0.5
-      CRi_p1: 0.0528101
+      CRi_p1: 4.855e-05
       NxH_p1: 0.5
       AEm_p2: 0.142858
       AEo_p2: 0.3
       PreduH_p2: 15.0
       PreduK_p2: 0.7
-      CRi_p2: 0.000509658
+      CRi_p2: 7.858e-05
       NxH_p2: 0.5
       AEm_p3: 0.378972
       AEo_p3: 0.4
       PreduH_p3: 8.0
       PreduK_p3: 0.6
-      CRi_p3: 0.0142786
+      CRi_p3: 0.002748
       NxH_p3: 0.5
       AEm_p4: 0.230262
       AEo_p4: 0.45
       PreduH_p4: 8.0
       PreduK_p4: 0.2
-      CRi_p4: 0.000341697
+      CRi_p4: 3.162e-06
       NxH_p4: 0.5
       AEm_p5: 0.373823
       AEo_p5: 0.45
       PreduH_p5: 8.0
       PreduK_p5: 0.5
-      CRi_p5: 0.0664035
+      CRi_p5: 1.973e-05
       NxH_p5: 0.5
       fvdDOM: 0.0
       R1R2: 0.5
@@ -1352,43 +1352,43 @@ instances:
       AEo_p1: 0.1
       PreduH_p1: 8.0
       PreduK_p1: 0.25
-      CRi_p1: 0.0996722
+      CRi_p1: 3.811e-05
       NxH_p1: 0.5
       AEm_p2: 0.891976
       AEo_p2: 0.3
       PreduH_p2: 16.0
       PreduK_p2: 0.25
-      CRi_p2: 0.00173006
+      CRi_p2: 0.0003538
       NxH_p2: 0.5
       AEm_p3: 0.290475
       AEo_p3: 0.45
       PreduH_p3: 16.0
       PreduK_p3: 0.6
-      CRi_p3: 0.000255526
+      CRi_p3: 3.162e-06
       NxH_p3: 0.5
       AEm_p4: 0.132938
       AEo_p4: 0.4
       PreduH_p4: 8.0
       PreduK_p4: 0.2
-      CRi_p4: 0.000909917
+      CRi_p4: 0.0003642
       NxH_p4: 0.5
       AEm_p5: 0.420175
       AEo_p5: 0.4
       PreduH_p5: 8.0
       PreduK_p5: 0.7
-      CRi_p5: 0.000111997
+      CRi_p5: 3.162e-06
       NxH_p5: 0.5
       AEm_p6: 0.717829
       AEo_p6: 0.4
       PreduH_p6: 8.0
       PreduK_p6: 0.7
-      CRi_p6: 0.000168024
+      CRi_p6: 0.0002174
       NxH_p6: 0.5
       AEm_p7: 0.132938
       AEo_p7: 0.4
       PreduH_p7: 8.0
       PreduK_p7: 0.2
-      CRi_p7: 0.000909917
+      CRi_p7: 0.0005627
       NxH_p7: 0.5
       fvdDOM: 0.0
       R1R2: 0.5
@@ -1396,7 +1396,7 @@ instances:
       AEo_p8: 0.4
       PreduH_p8: 8.0
       PreduK_p8: 0.7
-      CRi_p8: 0.000416
+      CRi_p8: 0.0004161
       NxH_p8: 0.5
     initialization:
       c: 10.0

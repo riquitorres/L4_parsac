@@ -113,7 +113,7 @@ def build(experiment, dirs, exe, params, targets, sampling=False, add_targets=Tr
             cmp = sim.request_comparison(COL, expr, f, obs_file_format=TextFormat.DEPTH_INDEPENDENT)
             if cmp is None:
                 continue
-            pending.append((cmp, kw, obs, nobs))
+            pending.append((cmp, kw, obs, nobs, st))
             labels[cmp.name + ":lnl"] = f"{st}:{obs}"
             n += 1
         for dname, expr in DIAGNOSTICS.items():
@@ -121,10 +121,10 @@ def build(experiment, dirs, exe, params, targets, sampling=False, add_targets=Tr
         if not add_targets:      # sensitivity screen: the job must still be registered
             experiment.runners[sim.name] = sim
         print(f"{st}: {n} targets")
-    w = T.target_weights([(c.name, obs, nobs) for c, _, obs, nobs in pending], class_weights)
+    w = T.target_weights([(c.name, obs, nobs, st) for c, _, obs, nobs, st in pending], class_weights)
     experiment.target_weights = {labels[k + ":lnl"]: v for k, v in w.items()}
     if add_targets:
-        for cmp, kw, obs, nobs in pending:
+        for cmp, kw, obs, nobs, _ in pending:
             experiment.add_target(cmp, weight=w[cmp.name], **kw)
     if class_weights is not None and not getattr(experiment, "quiet_weights", False):
         print("target weights (x lnl; class weights " + ", ".join(f"{k}={v:g}" for k, v in class_weights.items()) + "):")

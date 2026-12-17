@@ -245,8 +245,9 @@ python parsac/calibrate.py --variant v9 --stations L4,E1 --test
   E1 thresholds would be P5 0.89, P2 2.19 mg C m-3).
 - Sources: the per-sample files (bottle nutrients, AFC xlsx). The WCO monthly file has the same nutrients and flow
   cytometry at the six depths, but as monthly means of these samples (checked: identical); it is used for DIC/TA only.
-- E1 is stratified: obs at every sampling depth; targets at 10 m and 60 m by default (`E1_DEPTH`, `AT(var, z)` in
-  targets.py), 0/2, 20, 30, 40 m in the optional group `prof` (adds weight to E1 nutrients/P5/P2/B1); nutrient
+- E1 is stratified: obs and targets at every sampling depth (`E1_DEPTH`, `AT(var, z)` in targets.py). Each
+  variable's weight is split over its depths (`PROFILE_WEIGHT`, `target_weights`), so the E1 profile of a variable
+  weighs as much as the single 10 m target at L4 (chl, nutrients, bacteria: same class totals at both stations); nutrient
   relaxation to monthly profiles at 0-60 m (2007-2023 medians), tau 90 d, so the summer gradient is not erased.
   TA relaxed to 2332 umol/kg (WCO E1 0 and 60 m median); air CO2 400 ppm.
 - Chlorophyll: HPLC total chl a 2002-2013 (`python tools/make_obs_pigments_e1.py`, all six depths; also

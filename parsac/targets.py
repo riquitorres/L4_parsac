@@ -24,7 +24,8 @@ Groups (switch sets on/off, --targets):
 Stations: the target list is shared; a station uses a target only if its obs file is in setups/<ST>/ (calibrate.py
 build()). E1 (tools/make_obs_e1.py, tools/make_obs_afc_e1.py) has no microscopy and no HNAN, so only chl (when a
 chl file exists), nutrients, P5, P2, B1 and DIC; being stratified, it also has targets at the other sampling depths
-(E1_DEPTH, AT(var, z)): 60 m in the default groups, 0/2-40 m in the optional group "prof"; DIC also at 60 m ("carb"). L4 has no *_<z>m files. The viability pseudo-obs
+(E1_DEPTH, AT(var, z)), all six depths in the default groups, each variable's weight split over its depths
+(PROFILE_WEIGHT, target_weights); DIC also at 60 m ("carb"). L4 has no *_<z>m files. The viability pseudo-obs
 (obs_viab_*.dat) are only in setups/L4: thresholds are L4 values (VIAB) and the parameters are shared.
 
 Variants with the Karenia CM group M1 (v5; select(..., instances=...)): in "phyto" the P41 target is
@@ -143,9 +144,12 @@ def _viab(g, thr):
     return f"minimum(log10(maximum({run}, 1e-12)/{thr}), 0.)"
 
 
-# E1 depth targets: obs_<v>_<z>m.dat (tools/make_obs_e1.py, make_obs_afc_e1.py). 60 m (below the summer
-# thermocline) in the default groups; 0/2-40 m in the optional group "prof" (every depth is a target of its own class,
-# so "prof" multiplies the E1 weight of nutrients/P5/B1: use with lower class weights or as a check).
+# E1 depth targets: obs_<v>_<z>m.dat (tools/make_obs_e1.py, make_obs_afc_e1.py, make_obs_pigments_e1.py), every
+# sampling depth in the default groups. To keep one variable from counting once per depth, target_weights() divides
+# the weight of each depth of a profile (the 10 m obs_<v>.dat + the obs_<v>_<z>m.dat files present at that station)
+# by the number of depths, times PROFILE_WEIGHT: the whole E1 profile of a variable weighs PROFILE_WEIGHT x one L4
+# target (2026-12-17; before: 10 + 60 m at full weight each, 0-40 m optional).
+PROFILE_WEIGHT = 1.0
 E1_DEPTH = {   # obs stem: (model expression, kwargs, group, depths [m]); class: E1_CLASS, else by group
     "no3": ("N3_n", dict(logscale=True, minimum=0.1), "base", (0, 20, 30, 40, 60)),
     "po4": ("N1_p", dict(logscale=True, minimum=0.02), "base", (0, 20, 30, 40, 60)),
@@ -161,7 +165,14 @@ E1_CLASS = {"chl": "chl"}
 
 def _e1_depth(stem):
     expr, kw, grp, depths = E1_DEPTH[stem]
-    return [(f"obs_{stem}_{z}m.dat", AT(expr, z), dict(kw), grp if z == 60 else "prof") for z in depths]
+    return [(f"obs_{stem}_{z}m.dat", AT(expr, z), dict(kw), grp) for z in depths]
+
+
+def profile_stem(obs):
+    """'no3' for obs_no3.dat and obs_no3_<z>m.dat (stems of E1_DEPTH), else None."""
+    import re
+    m = re.fullmatch(r"obs_([a-z0-9]+?)(?:_\d+m)?\.dat", obs)
+    return m.group(1) if m and m.group(1) in E1_DEPTH else None
 
 
 TARGETS += [t for stem in E1_DEPTH if stem != "p2" for t in _e1_depth(stem)]
@@ -274,13 +285,20 @@ def class_factors(class_weights, classes=None):
 
 
 def target_weights(entries, class_weights):
-    """entries: list of (key, obs file, n_obs). Returns {key: weight} (all 1 if class_weights is None)."""
+    """entries: list of (key, obs file, n_obs[, station]). Returns {key: weight} (all 1 if class_weights is None).
+    With stations given, the depths of one profile at one station (profile_stem) share PROFILE_WEIGHT x the class
+    weight: each gets PROFILE_WEIGHT / n_depths (a station with only the 10 m file, L4, keeps the full weight)."""
+    entries = [tuple(e) + (None,) * (4 - len(e)) for e in entries]
     if class_weights is None:
-        return {k: 1.0 for k, _, _ in entries}
-    cls = {k: CLASS.get(obs, "other") for k, obs, _ in entries}
+        return {k: 1.0 for k, *_ in entries}
+    cls = {k: CLASS.get(obs, "other") for k, obs, _, _ in entries}
     fit = {c for c in cls.values() if c not in FIXED_WEIGHT}
     for c in fit:     # e.g. comp before it has been screened: the median spread
         CLASS_SPREAD.setdefault(c, sorted(CLASS_SPREAD.values())[len(CLASS_SPREAD) // 2])
     f = class_factors(class_weights, fit) if fit else {}
     f.update(FIXED_WEIGHT)
-    return {k: f[c] for k, c in cls.items()}
+    from collections import Counter
+    n = Counter((st, profile_stem(obs)) for _, obs, _, st in entries if st is not None and profile_stem(obs))
+    prof = {k: (PROFILE_WEIGHT / n[(st, profile_stem(obs))] if n.get((st, profile_stem(obs)), 1) > 1 else 1.0)
+            for k, obs, _, st in entries}
+    return {k: f[c] * prof[k] for k, c in cls.items()}
