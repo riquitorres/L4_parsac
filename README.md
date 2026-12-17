@@ -219,3 +219,42 @@ sbatch --export=ALL,VARIANT=v4,TAG=cal1 slurm/calibrate_mpi.sbatch
 
 monitor.py (convergence and best-run plots), tools/figures/score_runs.py, tools/analyse_calibration.py,
 tools/virtual_lab/ (pyfabm 0-D experiments): Lake Erie-specific plots and stations; port when needed.
+
+
+## E1 (added 2026-12-17)
+
+Second station, same parameter set: `setups/E1/` has its own gotm.yaml, forcing, relaxation and obs files but no
+fabm yaml (`parsac/variants.py` copies `setups/L4/fabm_<variant>.yaml`). Data: `2024-ARF/data/E1` (copies in
+`data/raw/E1/`, `data/raw/E1_AFC/`); old GOTM 5 set-up: `2024-ARF/E1` (namelists; copy in `data/raw/E1_gotm5/`).
+
+```bash
+cp ../E1/*.nml ../E1/fabm.yaml ../E1/*.dat ../E1/*.txt data/raw/E1_gotm5/   # once: plain copies (the originals are hard links)
+python tools/make_obs_e1.py        # setups/E1: nutrients at 0-60 m (6 depths), DIC 0 + 60 m, relax_*.dat (depth-resolved)
+python tools/make_obs_pigments_e1.py   # setups/E1: HPLC total chl a 2002-2013 at 6 depths; data/pigments_E1.csv
+python tools/make_obs_afc_e1.py    # setups/E1: P5, P2 (NEUK+CRYPTO), B1 at 2-60 m (6 depths); data/afc_E1.csv
+python tools/make_e1_setup.py      # setups/E1/gotm.yaml (schema 7) + forcing, from the namelists; read the notes
+python parsac/spinup.py --variant v9 --stations E1 --cold --cycles 15 --save   # cycles of 2009; drift check incl. TA/DIC
+python parsac/calibrate.py --variant v9 --stations L4,E1 --test
+```
+
+- Run period 2009-01-01 to 2017-12-15 (not 2011-2018 as L4: the E1 T/S profiles end 2017-12-19 and meteo/light/
+  precipitation 2018-04-30); spin-up cycles of 2009. Flow cytometry 2014-2017, nutrients ~150 per depth, DIC
+  monthly means (WCO).
+- No microscopy and no HNAN at E1: the P11/P12/P41/Z1-Z3 targets and the microscopy ratios exist only at L4
+  (a target is used at a station only if its obs file is there). Viability pseudo-obs only at L4 (shared parameters;
+  E1 thresholds would be P5 0.89, P2 2.19 mg C m-3).
+- Sources: the per-sample files (bottle nutrients, AFC xlsx). The WCO monthly file has the same nutrients and flow
+  cytometry at the six depths, but as monthly means of these samples (checked: identical); it is used for DIC/TA only.
+- E1 is stratified: obs at every sampling depth; targets at 10 m and 60 m by default (`E1_DEPTH`, `AT(var, z)` in
+  targets.py), 0/2, 20, 30, 40 m in the optional group `prof` (adds weight to E1 nutrients/P5/P2/B1); nutrient
+  relaxation to monthly profiles at 0-60 m (2007-2023 medians), tau 90 d, so the summer gradient is not erased.
+  TA relaxed to 2332 umol/kg (WCO E1 0 and 60 m median); air CO2 400 ppm.
+- Chlorophyll: HPLC total chl a 2002-2013 (`python tools/make_obs_pigments_e1.py`, all six depths; also
+  `data/pigments_E1.csv` with every pigment), so chl targets cover 2009-2013 of the run. Later E1 pigments are not
+  published (BODC PML inventory: "2014 pending"; contact Ruth Airs, PML). `E1_chl.nc` (old set-up) is the same HPLC
+  series. CTD fluorescence 2014-2017 (`tools/make_obs_fluor_e1.py`) as an optional proxy, group `fluor`: mixed
+  sensors and a 3x drift against HPLC in 2009-2013, so log target with a fitted scale factor only.
+- From the namelists: 70 m, 100 levels (ddu 2, ddl 1), dt 900 s; T/S relaxed to the CTD profiles (tau 1 yr); meteo,
+  light (file), precipitation; external pressure as depth-averaged velocities (`E1_press_2008-2018_a.txt`, type
+  average_velocity) and elevation (`zeta_2008-2018.txt`); Jerlov III; k_min 2e-5 (L4 1e-6). Same closure as L4;
+  equation of state kept as L4 (TEOS-10; E1 namelist had Jackett).
