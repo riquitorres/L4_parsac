@@ -1,0 +1,91 @@
+# v3 catalogue (2026-12-13): v2 + v5 groups + photosystem bounds PS_cdeg/PS_fmax (need v6: tools/make_v6.py); 2026-12-14: Z4_CRi_M1 split from Z4_CRi_P41, 11 ranges widened after cal1 v5. Z2 ranges around the grazing-chamber fit; P11/P12 and P41/M1 prey tied for Z2, P41/M1 for Z4 (needs v5: CRi_p6, CRi_p7); M1 rows. Prior mean = variant yaml 2026-12-15: B1 rows (sum, pu, srs, sd); 8 more ranges widened after cal3. v4 (2026-12-16): CRi ranges and priors from the encounter model with L4 sizes (tools/cri_prior.py, setups/L4/groups/cri_traits.yaml, l4_taxa_sizes.csv); zooplankton DOM rows (need v7). v5 (2026-12-16): + nano-phytoplankton P2 rows and its grazing CRi (need v8: tools/make_v8.py). parameters_v5w.csv: copy with bounds widened to hold the final population of calibrate_v6_cal4.results.db (tools/widen_to_population.py). v6 (2026-12-18): Z4_CRi_P2 on its encounter-model range. v7 (2026-12-18): Z2_CRi_P11 untied from Z2_CRi_P12; Z3_CRi_P11 (v11 slot); Z1_CRi_P11 fixed off in fabm_v11.yaml.
+name,tier,group,mode,paths,min,max,log,prior_sd,variants,requires,in_v26,note,mean
+P11_Um,A,P11,value,P11/Um,0.5,2.5,1,,all,,0,maximum growth; bloom-fit range,
+P11_alpha,A,P11,value,P11/alpha,1e-06,5e-05,1,,all,,0,initial P-I slope; v4 3.62e-05,
+P11_Topt,A,P11,value,P11/Topt,4,14,0,,all,,0,v4 8.41,
+P11_ChlCm,A,P11,value,P11/ChlCm,0.05511,0.2,1,,all,,0,maximum Chl:C,
+P11_Kt,A,P11,factor,P11/KtP;P11/KtPo;P11/KtNO3;P11/KtNO3o;P11/KtNH4;P11/KtNH4o;P11/KtSi,0.3,3,1,,all,,0,factor on the nutrient half-saturation constants,
+P11_Dtho,A,P11,value,P11/Dtho,0.0002,0.02,1,,all,,0,basal mortality (d-1); v4 0.001,
+P12_Um,A,P12,value,P12/Um,0.3,2.5,1,,all,,0,maximum growth; bloom-fit range; range 0.5-2.5 widened (cal1 v5 best at the bound),
+P12_alpha,A,P12,value,P12/alpha,1e-06,0.0001,1,,all,,0,initial P-I slope; v4 7.5e-06; range 1e-06-5e-05 widened (cal1 v5 best at the bound),
+P12_Topt,A,P12,value,P12/Topt,12,26,0,,all,,0,v4 18.4,
+P12_ChlCm,A,P12,value,P12/ChlCm,0.01,0.06252,1,,all,,0,maximum Chl:C,
+P12_Kt,A,P12,factor,P12/KtP;P12/KtPo;P12/KtNO3;P12/KtNO3o;P12/KtNH4;P12/KtNH4o;P12/KtSi,0.3,3,1,,all,,0,factor on the nutrient half-saturation constants,
+P12_Dtho,A,P12,value,P12/Dtho,0.0002,0.02,1,,all,,0,basal mortality (d-1); v4 0.001,
+P41_Um,A,P41,value,P41/Um,0.2,2.5,1,,all,,0,maximum growth; bloom-fit range; range 0.2-1.5 widened (cal1 v5 best at the bound),
+P41_alpha,A,P41,value,P41/alpha,1e-06,5e-05,1,,all,,0,initial P-I slope; v4 8.61e-08,
+P41_Topt,A,P41,value,P41/Topt,14,28,0,,all,,0,v4 14.4,
+P41_ChlCm,A,P41,value,P41/ChlCm,0.0197,0.1231,1,,all,,0,maximum Chl:C,
+P41_Kt,A,P41,factor,P41/KtP;P41/KtPo;P41/KtNO3;P41/KtNO3o;P41/KtNH4;P41/KtNH4o,0.3,3,1,,all,,0,factor on the nutrient half-saturation constants,
+P41_Dtho,A,P41,value,P41/Dtho,0.0002,0.02,1,,all,,0,basal mortality (d-1); v4 0.001,
+P5_Um,A,P5,value,P5/Um,0.6,2.5,1,,all,,0,maximum growth; bloom-fit range,
+P5_alpha,A,P5,value,P5/alpha,1e-06,5e-05,1,,all,,0,initial P-I slope; v4 1.16e-06,
+P5_Topt,A,P5,value,P5/Topt,16,30,0,,all,,0,v4 26,
+P5_ChlCm,A,P5,value,P5/ChlCm,0.04677,0.2,1,,all,,0,maximum Chl:C,
+P5_Kt,A,P5,factor,P5/KtP;P5/KtPo;P5/KtNO3;P5/KtNO3o;P5/KtNH4;P5/KtNH4o,0.3,3,1,,all,,0,factor on the nutrient half-saturation constants,
+P5_Dtho,A,P5,value,P5/Dtho,0.0002,0.02,1,,all,,0,basal mortality (d-1); v4 0.001,
+Z1_Um,A,Z1,value,Z1/Um,0.2508,3,1,,all,,0,"maximum ingestion; range 0.2508-1.003 widened (cal1 v5 best at the bound); cal3 best at the bound, range 0.2508-2 widened 2026-12-15",
+Z1_Topt,A,Z1,value,Z1/Topt,11.84,21.84,0,,all,,0,,
+Z1_AEm,A,Z1,factor,Z1/AEm_p1;Z1/AEm_p2;Z1/AEm_p3,0.6,1.473,0,,all,,0,factor on all assimilation efficiencies (max v4 0.67),
+Z1_CRi_B1,A,Z1,value,Z1/CRi_p1,6.806e-05,0.03182,1,,all,,0,"encounter-model range (Z1<-B1; tools/cri_prior.py, 5-95 %, median prior); was 0.0001-0.001644 (2026-12-16)",0.002042
+Z1_CRi_P5,A,Z1,value,Z1/CRi_p2,0.0002341,0.06156,1,,all,,0,"encounter-model range (Z1<-P5; tools/cri_prior.py, 5-95 %, median prior); was 0.0001274-0.08 (2026-12-16); widened 0.00127-0.06156 -> 0.0002341-0.06156 to hold the final population of calibrate_v6_cal4.results.db (x/÷2)",0.01919
+Z1_CRi_P11,A,Z1,value,Z1/CRi_p3,1e-06,0.4827,1,,all,,0,prey outside the size window of the encounter model (Z1<-P11): nearly off; was 0.01735-0.3 (2026-12-16); widened 1e-06-1e-05 -> 1e-06-0.4827 to hold the final population of calibrate_v6_cal4.results.db (x/÷2),3.162e-06
+Z1_CRi_cann,A,Z1,value,Z1/CRi_cann,0.0001237,0.003,1,,all,,0,cannibalism,
+Z1_Dtho,A,Z1,value,Z1/Dtho,0.002,0.05,1,,all,,0,basal mortality; v4 0.01,
+Z2_Um,A,Z2,value,Z2/Um,0.5,3,1,,all,,0,maximum ingestion; grazing-chamber fit 1.00 (tools/virtual_lab/z2); range 0.5-2.0 widened (cal1 v5 best at the bound),
+Z2_Topt,A,Z2,value,Z2/Topt,14.11,24.11,0,,all,,0,,
+Z2_AEm,A,Z2,factor,Z2/AEm_p1;Z2/AEm_p2;Z2/AEm_p3;Z2/AEm_p4;Z2/AEm_p5,0.6,1.169,0,,all,,0,factor on all assimilation efficiencies (max v4 0.85),
+Z2_CRi_P12,A,Z2,value,Z2/CRi_p1,4.086e-06,0.1312,1,,all,,0,"encounter-model range (Z2<-P12+Z2<-P11; tools/cri_prior.py, 5-95 %, median prior); was 0.001-0.15 (2026-12-16); widened 4.086e-06-0.03052 -> 4.086e-06-0.1312 to hold the final population of calibrate_v6_cal4.results.db (x/÷2); untied from Z2<-P11 (v11, 2026-12-18): P12 only",0.0001226
+Z2_CRi_P41,A,Z2,value,Z2/CRi_p2;Z2/CRi_p6,4.478e-05,0.04386,1,,all,,0,"encounter-model range (Z2<-P41+Z2<-M1; tools/cri_prior.py, 5-95 %, median prior); was 0.001-0.07 (2026-12-16)",0.001343
+Z2_CRi_Z1,A,Z2,value,Z2/CRi_p3,1e-06,1e-05,1,,all,,0,prey outside the size window of the encounter model (Z2<-Z1): nearly off; was 0.0002231-0.0033 (2026-12-16),3.162e-06
+Z2_CRi_Z3,A,Z2,value,Z2/CRi_p4,0.0002643,0.05599,1,,all,,0,"encounter-model range (Z2<-Z3; tools/cri_prior.py, 5-95 %, median prior); was 0.0001766-0.027 (2026-12-16)",0.007928
+Z2_CRi_cann,A,Z2,value,Z2/CRi_cann,0.0001433,0.01358,1,,all,,0,cannibalism,
+Z2_Dtho,A,Z2,value,Z2/Dtho,0.002,0.05,1,,all,,0,basal mortality; v4 0.01,
+Z3_Um,A,Z3,value,Z3/Um,0.7039,2.815,1,,all,,0,maximum ingestion,
+Z3_Topt,A,Z3,value,Z3/Topt,12.28,22.28,0,,all,,0,,
+Z3_AEm,A,Z3,factor,Z3/AEm_p1;Z3/AEm_p2;Z3/AEm_p3;Z3/AEm_p4;Z3/AEm_p5,0.6,1.5,0,,all,,0,factor on all assimilation efficiencies (max v4 0.62),
+Z3_CRi_P5,A,Z3,value,Z3/CRi_p1,1.618e-06,0.2175,1,,all,,0,"encounter-model range (Z3<-P5; tools/cri_prior.py, 5-95 %, median prior); was 0.0003667-1 (2026-12-16); widened 1.618e-06-0.01308 -> 1.618e-06-0.2175 to hold the final population of calibrate_v6_cal4.results.db (x/÷2)",4.855e-05
+Z3_CRi_P12,A,Z3,value,Z3/CRi_p2,1e-06,0.006174,1,,all,,0,prey outside the size window of the encounter model (Z3<-P12): nearly off; was 0.0001699-0.0042 (2026-12-16),7.858e-05
+Z3_CRi_Z1,A,Z3,value,Z3/CRi_p3,9.266e-05,0.01466,1,,all,,0,"encounter-model range (Z3<-Z1; tools/cri_prior.py, 5-95 %, median prior); was 2e-05-0.04284 (2026-12-16)",0.002748
+Z3_CRi_Z2,A,Z3,value,Z3/CRi_p4,1e-06,1e-05,1,,all,,0,prey outside the size window of the encounter model (Z3<-Z2): nearly off; was 0.0001139-0.0147 (2026-12-16),3.162e-06
+Z3_CRi_B1,A,Z3,value,Z3/CRi_p5,1e-06,0.01267,1,,all,,0,prey outside the size window of the encounter model (Z3<-B1): nearly off; was 0.0003333-0.1992 (2026-12-16); widened 1e-06-0.0003891 -> 1e-06-0.01267 to hold the final population of calibrate_v6_cal4.results.db (x/÷2),1.973e-05
+Z3_CRi_cann,A,Z3,value,Z3/CRi_cann,0.0001333,0.004201,1,,all,,0,cannibalism,
+Z3_Dtho,A,Z3,value,Z3/Dtho,0.002,0.05,1,,all,,0,basal mortality; v4 0.01,
+Z4_Um,A,Z4,value,Z4/Um,0.6573,2.629,1,,all,,0,maximum ingestion,
+Z4_Topt,A,Z4,value,Z4/Topt,11.9,25,0,,all,,0,range 11.9-21.9 widened (cal1 v5 best at the bound),
+Z4_AEm,A,Z4,factor,Z4/AEm_p1;Z4/AEm_p2;Z4/AEm_p3;Z4/AEm_p4;Z4/AEm_p5;Z4/AEm_p6,0.6,1.11,0,,all,,0,factor on all assimilation efficiencies (max v4 0.89),
+Z4_CRi_P11,A,Z4,value,Z4/CRi_p1,1.27e-06,0.03,1,,all,,0,"encounter-model range (Z4<-P11; tools/cri_prior.py, 5-95 %, median prior); was 0.005-0.299 (2026-12-16); widened 1.27e-06-0.001805 -> 1.27e-06-0.03 to hold the final population of calibrate_v6_cal4.results.db (x/÷2)",3.811e-05
+Z4_CRi_P12,A,Z4,value,Z4/CRi_p2,1.179e-05,0.002194,1,,all,,0,"encounter-model range (Z4<-P12; tools/cri_prior.py, 5-95 %, median prior); was 0.0005767-0.018 (2026-12-16)",0.0003538
+Z4_CRi_P5,A,Z4,value,Z4/CRi_p3,1e-06,0.09112,1,,all,,0,prey outside the size window of the encounter model (Z4<-P5): nearly off; was 8.518e-05-0.15 (2026-12-16); widened 1e-06-1e-05 -> 1e-06-0.09112 to hold the final population of calibrate_v6_cal4.results.db (x/÷2),3.162e-06
+Z4_CRi_P41,A,Z4,value,Z4/CRi_p4,1.214e-05,0.3243,1,,all,,0,"encounter-model range (Z4<-P41; tools/cri_prior.py, 5-95 %, median prior); was 0.0003033-0.54 (2026-12-16); widened 1.214e-05-0.002112 -> 1.214e-05-0.3243 to hold the final population of calibrate_v6_cal4.results.db (x/÷2)",0.0003642
+Z4_CRi_M1,A,Z4,value,Z4/CRi_p7,9.593e-05,0.009472,1,,all,,0,"encounter-model range (Z4<-M1; tools/cri_prior.py, 5-95 %, median prior); was 1e-05-0.54 (2026-12-16); widened 9.593e-05-0.00265 -> 9.593e-05-0.009472 to hold the final population of calibrate_v6_cal4.results.db (x/÷2)",0.0005627
+Z4_CRi_Z1,A,Z4,value,Z4/CRi_p5,1e-06,1e-05,1,,all,,0,prey outside the size window of the encounter model (Z4<-Z1): nearly off; was 3.733e-05-0.0147 (2026-12-16),3.162e-06
+Z4_CRi_Z2,A,Z4,value,Z4/CRi_p6,7.246e-06,0.001599,1,,all,,0,"encounter-model range (Z4<-Z2; tools/cri_prior.py, 5-95 %, median prior); was 5.601e-05-0.54 (2026-12-16)",0.0002174
+Z4_CRi_cann,A,Z4,value,Z4/CRi_cann,0.0009604,0.009,1,,all,,0,cannibalism,
+Z4_Dtho,A,Z4,value,Z4/Dtho,0.002,0.05,1,,all,,0,basal mortality; v4 0.01,
+Z4_Minprey,A,Z4,value,Z4/Minprey,10,200,1,,all,,0,food threshold for overwintering (mg C m-2); v4 50,
+B1_sum,A,B1,value,B1/sum,0.4683,2.81,1,,all,,0,bacteria maximum uptake,
+M1_Um,A,M1,value,M1/Um,0.15,1.5,1,,all,,0,"Karenia maximum growth; slow strains 0.37 (batch cultures), Japanese strain 1.62 (above range); cal3 best at the bound, range 0.15-1.0 widened 2026-12-15",
+M1_alpha,A,M1,value,M1/alpha,3e-06,3e-05,1,,all,,0,Karenia initial P-I slope; lab fit 1.01e-05,
+M1_DthCCu,A,M1,value,M1/DthCCu,0.02,1,1,,all,,0,"Karenia C-starvation mortality (DthCCuH 2 in v5); winter loss, v5 test 0.2; cal3 best at the bound, range 0.02-0.5 widened 2026-12-15",
+M1_PCo,A,M1,value,M1/PCo,0.010,0.020,0,,all,,0,"Karenia minimum P:C; slow-strain fit 0.017, fast 0.0142",
+PS_cdeg,A,PS,value,P11/PScdeg;P12/PScdeg;P41/PScdeg;P5/PScdeg;M1/PScdeg,0,4,0,,all,,0,photosystem catabolism under C stress (x UmT*(1-MCcon)); tied over producers + M1; 0 = off; range 0-2 widened to 0-4 (cal2 best 1.88); prior mean Lake Erie,1.0
+PS_fmax,A,PS,value,P11/PSfmax;P12/PSfmax;P41/PSfmax;P5/PSfmax;M1/PSfmax,0.25,1,0,,all,,0,maximum psapp share of total C (synthesis stops above); tied; 1 = off; prior mean Lake Erie,0.6
+B1_sum,A,B1,value,B1/sum,0.3,3,1,,all,,0,"maximum specific uptake at 10 C (d-1); prior 0.937. Added 2026-12-15: B1 substrate-limited (tools/b1_limitation.py), biomass set by supply and losses",
+B1_pu,A,B1,value,B1/pu,0.15,0.7,0,,all,,0,growth efficiency at high O2 (-); prior 0.6. Added 2026-12-15,
+B1_srs,A,B1,value,B1/srs,0.01,0.2,1,,all,,0,basal (rest) respiration at 10 C (d-1); prior 0.1; srs/3 doubled B1 in a sensitivity run. Added 2026-12-15,
+B1_sd,A,B1,value,B1/sd,0.005,0.2,1,,all,,0,mortality at 10 C (d-1); prior 0.05. Added 2026-12-15,
+Z_fvdDOM,A,Z,value,Z1/fvdDOM;Z2/fvdDOM;Z3/fvdDOM;Z4/fvdDOM,0.0,0.6,0,,all,,0,"share of voided prey C, N, P released as DOM (sloppy feeding, excretion, leaching), tied over Z1-Z4; 0 = off (v6); 0.25 doubled B1 in a 1-D test from the cal4 best (2026-12-16)",0.25
+Z_R1R2,A,Z,value,Z1/R1R2;Z2/R1R2;Z3/R1R2;Z4/R1R2,0.2,1.0,0,,all,,0,"labile (R1) share of zooplankton DOC, tied over Z1-Z4 (read since 2026-12-16)",0.5
+Z4_CRi_Z3,A,Z4,value,Z4/CRi_p8,1.433e-05,0.001912,1,,all,,0,"capture rate of ciliates Z3 (prey8, new in v7); encounter-model range (tools/cri_prior.py, 5-95 %, median prior)",0.0004161
+P2_Um,A,P2,value,P2/Um,0.5,2.5,1,,all,,0,nano-phytoplankton maximum growth; v8 start 1.5,
+P2_alpha,A,P2,value,P2/alpha,2e-06,1e-04,1,,all,,0,initial P-I slope; v8 start 2e-5,
+P2_Topt,A,P2,value,P2/Topt,12,26,0,,all,,0,v8 start 18 (present all year at L4),
+P2_ChlCm,A,P2,value,P2/ChlCm,0.02,0.15,1,,all,,0,maximum Chl:C; v8 start 0.06,
+P2_Kt,A,P2,factor,P2/KtP;P2/KtPo;P2/KtNO3;P2/KtNO3o;P2/KtNH4;P2/KtNH4o,0.3,3,1,,all,,0,factor on the nutrient half-saturation constants,
+Z1_CRi_P2,A,Z1,value,Z1/CRi_p4,1e-05,0.03,1,,all,,0,"capture rate of P2 by HNAN; encounter-model median 0 (P2 at the top of the HNAN window), 95 % 0.03; prior = v8 start (Z1<-P5 of cal4)",0.000234
+Z2_CRi_P2,A,Z2,value,Z2/CRi_p7,1e-05,0.03,1,,all,,0,capture rate of P2 by het. dinos; encounter-model median ~0 (95 % 1.5e-4); prior = v8 start (Z2<-P41 of cal4),0.00196
+Z3_CRi_P2,A,Z3,value,Z3/CRi_p6,0.0006,0.3,1,,all,,0,"capture rate of P2 by ciliates (main nano grazer); encounter-model 5-95 % 6e-4-0.014, median 0.0046 lets P2 reach ~45 and ciliates ~17 mg C m-3 in 1-D; range extended to 0.3; prior = v8 start (tools/v8_sens.py)",0.1
+Z4_CRi_P2,A,Z4,value,Z4/CRi_p9,1e-06,0.00012,1,,all,,0,"capture rate of P2 (3.5-7 um) by copepods: encounter-model range (median ~0, 95 % 1.2e-4); was 1e-6-0.03 with prior 0.0252 (cal4 Z4<-P5 analog), which cal7b kept at 0.025 (2026-12-18)",1e-05
+Z2_CRi_P11,A,Z2,value,Z2/CRi_p5,1e-06,0.12,1,,all,,0,"capture rate of P11 by het. dinoflagellates, separate from P12 (v11, 2026-12-18): encounter-model median 8.5e-5, 95 % 0.023, ceiling 0.10; max widened to hold cal7b's tied value 0.056 x2; prior mean 0.0557 = cal7b tied value (start): at the encounter 95 % 0.023 the warm start falls from +27 to -609",0.0557
+Z3_CRi_P11,A,Z3,value,Z3/CRi_p7,1e-06,0.3,1,,all,,0,"capture rate of P11 by ciliates (v11 prey slot, 2026-12-18): encounter-model median 7.4e-4, 95 % 0.011, ceiling 0.23; max as Z3_CRi_P2; prior mean 0.05 (start): at the encounter median 7e-4 or 95 % 0.011 the warm start falls to lnl -785 (ciliates short of food without HNAN on P11); cal7b put Z3_CRi_P2 at 0.07",0.05

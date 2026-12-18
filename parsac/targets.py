@@ -9,8 +9,9 @@ whose centre is nearest 10 m below the surface (AT10; the grid moves with the el
 
 Groups (switch sets on/off, --targets):
   base : total chl, nutrients (relaxed to the monthly climatology, tau 90 d: partly circular), mesozooplankton
-  phyto: carbon of all diatoms (P11 + P12) and P41 phototrophic dinoflagellates (microscopy), P5 Synechococcus
-         (flow cytometry); total protist C (protCTot = c + metabolic pools)
+  phyto: carbon of all diatoms (P11 + P12) and P41 phototrophic dinoflagellates (microscopy), P5 picophytoplankton
+         (flow cytometry Synechococcus + picoeukaryotes since v12, Synechococcus only before); total protist C
+         (protCTot = c + metabolic pools)
   diatsplit: (optional) P11 and P12 against the 2025 winter/summer split files (85 % of diatom C is "summer")
   zoo  : Z1 heterotrophic nanoflagellates (flow cytometry; scale factor fitted: cell size not known), Z2 heterotrophic dinoflagellates, Z3 heterotrophic
          ciliates (microscopy)
@@ -136,7 +137,8 @@ def _frac(num, den):
 # m-3): 0.1 x the mean of the 10 m observations (Z1: 0.02 x; HNAN carbon uncertain ~5x); printed by
 # tools/make_obs_comp.py. L4 values: a second station needs its own.
 VIAB_SD = 0.1
-VIAB = dict(P41=0.803, P5=0.663, Z1=0.073, Z2=0.49, Z3=0.069)
+VIAB = dict(P41=0.803, P5=1.31,     # P5 1.31 since v12 (SYN + PEUK; SYN only 0.663)
+            Z1=0.073, Z2=0.49, Z3=0.069)
 
 
 def _viab(g, thr):

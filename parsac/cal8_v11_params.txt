@@ -1,0 +1,47 @@
+# calibration 8 on v11 (2026-12-18): cal8_v10 set without Z1_CRi_P11 (HNAN off diatoms, fixed 1e-6 in fabm_v11.yaml)
+# + Z2_CRi_P11 (untied from Z2_CRi_P12) + Z3_CRi_P11 (new slot). Catalogue parameters_v7.csv.
+# Warm start from cal7b: --init-from results/calibrate_v9_cal7b.results.db --init-frac 0.8 --init-new-sd 0.25
+# --init-scale P11_Um=0.88 P12_Um=0.98 P41_Um=0.85 M1_Um=0.80 P5_Um=0.85 P2_Um=0.93
+# Local test (cal7b best, rescaled, Z4_CRi_P2 1.2e-4, Z2_CRi_P11 0.0557, Z3_CRi_P11 0.05): weighted lnl +27
+# (same on v10 with HNAN on P11: 565). Ciliates survive; P2 -354 (more ciliate grazing), P5 -23.
+Z3_CRi_P5
+Z4_CRi_P41
+Z4_Topt
+P41_Um
+Z4_CRi_P12
+Z1_CRi_P5
+Z4_CRi_P11
+Z2_CRi_P41
+P12_Um
+Z4_Um
+P5_Um
+P11_Um
+P12_Kt
+P5_Kt
+Z3_CRi_Z1
+Z2_CRi_P12
+Z2_Um
+Z1_CRi_B1
+Z1_Um
+M1_Um
+M1_DthCCu
+M1_PCo
+PS_cdeg
+Z4_CRi_M1
+B1_sum
+B1_pu
+B1_srs
+B1_sd
+Z_fvdDOM
+Z4_CRi_Z3
+Z4_CRi_Z2
+P2_Um
+P2_Kt
+Z1_CRi_P2
+Z2_CRi_P2
+Z3_CRi_P2
+Z4_CRi_P2
+Z3_CRi_B1
+Z4_CRi_P5
+Z2_CRi_P11
+Z3_CRi_P11

@@ -1,5 +1,5 @@
 """E1 flow cytometry (AFC, Tarran et al., Western Channel Observatory) from the raw yearly files -> carbon, and the
-calibration obs files for P5 (Synechococcus), P2 (nano-phytoplankton: NEUK + CRYPTO, variants with P2) and B1
+calibration obs files for P5 (picophytoplankton: SYN + PEUK), P2 (nano-phytoplankton: NEUK + CRYPTO, variants with P2) and B1
 (bacteria). Same carbon conversion as tools/make_obs_afc.py (L4; its ESD and density tables and file reader are
 imported, so the two stations stay consistent).
 
@@ -15,7 +15,7 @@ no microscopy, so no P11/P12/P41/Z2/Z3 targets (and no "comp" microscopy ratios)
 
 Outputs:
   data/afc_E1.csv                    all samples (replicate means): date, depth, cells/mL and mg C m-3 per group
-  setups/E1/obs_p5.dat               SYN carbon, 10 m
+  setups/E1/obs_p5.dat               picophytoplankton SYN + PEUK carbon, 10 m (SYN only before v12, 2026-12-18)
   setups/E1/obs_p2.dat               NEUK + CRYPTO carbon, 10 m (as setups/L4/obs_p2.dat)
   setups/E1/obs_b1.dat               HNA + LNA carbon, 10 m
   setups/E1/obs_{p5,p2,b1}_<z>m.dat  the same at 2 (surface sample), 20, 30, 40 and 60 m
@@ -72,21 +72,22 @@ if __name__ == "__main__":
         d[g + "_C"] = d[g] * RHO[g] * np.pi / 6 * ESD[g] ** 3 * 1e-3
     d["BACT_C"] = d["HNA_C"] + d["LNA_C"]
     d["NANO_C"] = d["NEUK_C"] + d["CRYPTO_C"]
+    d["PICO_C"] = d["SYN_C"] + d["PEUK_C"]                              # P5 since v12 (as make_obs_afc.py)
     (ROOT / "data").mkdir(exist_ok=True)
     d.to_csv(ROOT / "data/afc_E1.csv", index=False, float_format="%.6g")
     print(f"data/afc_E1.csv: {len(d)} samples, {d.date.dt.year.min()}-{d.date.dt.year.max()}, depths "
           f"{sorted(d.depth.unique().tolist())}, HNAN values: {int(d['HNAN'].notna().sum())}")
 
     z10 = d[(d.depth - 10).abs() < 1.5].set_index("date")
-    p5 = write(z10["SYN_C"], "obs_p5.dat", f"Synechococcus (flow cytometry, ESD {ESD['SYN']} um), 10 m, mg C m-3")
+    p5 = write(z10["PICO_C"], "obs_p5.dat", "picophytoplankton SYN + PEUK (flow cytometry), 10 m, mg C m-3")
     p2 = write(z10["NANO_C"], "obs_p2.dat", "nano-phytoplankton NEUK + CRYPTO (flow cytometry), 10 m, mg C m-3")
     write(z10["BACT_C"], "obs_b1.dat", "bacteria HNA + LNA (flow cytometry, ESD 0.5 um), 10 m, mg C m-3")
     for z in (2, 20, 30, 40, 60):
         dz = d[(d.depth - z).abs() < 1.5].set_index("date")
-        write(dz["SYN_C"], f"obs_p5_{z}m.dat", f"Synechococcus (flow cytometry), {z} m, mg C m-3")
+        write(dz["PICO_C"], f"obs_p5_{z}m.dat", f"picophytoplankton SYN + PEUK (flow cytometry), {z} m, mg C m-3")
         write(dz["NANO_C"], f"obs_p2_{z}m.dat", f"nano-phytoplankton NEUK + CRYPTO (flow cytometry), {z} m, mg C m-3")
         write(dz["BACT_C"], f"obs_b1_{z}m.dat", f"bacteria HNA + LNA (flow cytometry), {z} m, mg C m-3")
-    for g in ("PEUK", "NEUK", "CRYPTO", "COCCO", "PCYSTIS", "DINO"):      # same set as L4 (make_obs_afc.py)
+    for g in ("SYN", "PEUK", "NEUK", "CRYPTO", "COCCO", "PCYSTIS", "DINO"):      # same set as L4 (make_obs_afc.py)
         write(z10[g + "_C"], f"obs_afc_{g.lower()}.dat", f"{g} (flow cytometry, ESD {ESD[g]} um), 10 m, mg C m-3")
     print(f"viability thresholds (0.1 x mean at 10 m) for parsac/targets.py VIAB_E1: "
           f"P5={0.1 * p5.mean():.3g}, P2={0.1 * p2.mean():.3g}")

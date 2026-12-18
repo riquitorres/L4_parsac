@@ -16,7 +16,7 @@ Full precision is kept (the 2025 files were rounded to 0.01 mg C m-3, which left
 
 Outputs:
   data/afc_L4.csv                 all samples: date, depth, cells/mL and SD per group, mg C m-3 per group
-  setups/L4/obs_p5.dat            SYN carbon, 10 m
+  setups/L4/obs_p5.dat            picophytoplankton SYN + PEUK carbon, 10 m (SYN only before v12, 2026-12-18)
   setups/L4/obs_z1.dat            HNAN carbon, 10 m (ESD_HNAN)
   setups/L4/obs_b1.dat            HNA + LNA carbon, 10 m
   setups/L4/obs_afc_<group>.dat   the other groups at 10 m (PEUK, NEUK, CRYPTO, COCCO, PCYSTIS, DINO), for later use
@@ -109,7 +109,11 @@ if __name__ == "__main__":
     print(f"data/afc_L4.csv: {len(d)} samples, {years.min()}-{years.max()}, depths "
           f"{sorted(d.depth.round(1).unique().tolist())[:8]}")
     z10 = d[(d.depth - 10).abs() < 1.5].set_index("date")
-    write(z10["SYN_C"], "obs_p5.dat", f"Synechococcus (flow cytometry, ESD {ESD['SYN']} um), 10 m, mg C m-3")
+    # P5 = picophytoplankton: Synechococcus + picoeukaryotes (2026-12-18, v12; before: SYN only). PEUK is 59 % of
+    # pico carbon (median) and fills the Synechococcus spring minimum; the two co-vary (log r 0.55, anomalies 0.58).
+    write(z10["SYN_C"] + z10["PEUK_C"], "obs_p5.dat",
+          f"picophytoplankton SYN + PEUK (flow cytometry, ESD {ESD['SYN']} / {ESD['PEUK']} um), 10 m, mg C m-3")
+    write(z10["SYN_C"], "obs_afc_syn.dat", f"SYN (flow cytometry, ESD {ESD['SYN']} um), 10 m, mg C m-3")
     write(z10["HNAN_C"], "obs_z1.dat",
           f"heterotrophic nanoflagellates (flow cytometry, ESD {ESD['HNAN']:g} um assumed), 10 m, mg C m-3")
     write(z10["BACT_C"], "obs_b1.dat", "bacteria HNA + LNA (flow cytometry, ESD 0.5 um), 10 m, mg C m-3")

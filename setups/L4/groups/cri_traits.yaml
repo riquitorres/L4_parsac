@@ -20,7 +20,8 @@ turbulence_eps: [1.0e-9, 1.0e-6]   # m2 s-3; stratified interior to wind/tide mi
 
 prey:
   B1:  {ESD: [0.4, 0.7], motile: 0}    # bacteria (AFC: 0.5 um)
-  P5:  {ESD: [1.4, 2.1], motile: 0}    # Synechococcus (L4 size fractionation median 1.72 um)
+  P5:  {ESD: [1.2, 2.5], motile: 0}    # picophytoplankton since v12: Synechococcus 1.72 + picoeukaryotes 1.83 um (L4 size
+                                       # fractionation medians); before v12 [1.4, 2.1], Synechococcus only
   P11: {from_taxa: true, motile: 0}    # cold-water diatoms (Chaetoceros socialis 41 %); median 11 um
   P12: {from_taxa: true, motile: 0}    # warm/cosmopolitan diatoms (Guinardia delicatula 20 %); median 25 um
   P41: {from_taxa: true, motile: 1}    # phototrophic + mixotrophic dinoflagellates; median 28 um
@@ -53,7 +54,7 @@ predators:
     a: 0.154
     b: 1.0
     window: {s1: 2, psOpt: 12.5, s5: 50}
-    prey: {P5: [0.2, 1.0], P12: [0.2, 1.0], Z1: [0.2, 1.0], Z2: [0.2, 1.0], B1: [0.2, 1.0], P2: [0.2, 1.0]}
+    prey: {P5: [0.2, 1.0], P12: [0.2, 1.0], Z1: [0.2, 1.0], Z2: [0.2, 1.0], B1: [0.2, 1.0], P2: [0.2, 1.0], P11: [0.2, 1.0]}   # P11 added 2026-12-18 (v11)
   Z4:
     feeding: copepod, feeding-current and ambush (optimum 18:1)
     from_taxa: true      # WP2 copepods: ESD 245-614 um, 0.9-16 ug C (5-95 %)

@@ -1,5 +1,9 @@
 # calibration 8 on v10 (2026-12-18): cal7b set without P11_Topt and P2_Topt (temperature curves fixed from the
-# literature in fabm_v10.yaml, tools/make_v10.py). Chl:C and alpha fixed as in v9. Warm start from cal7b or cal6.
+# literature in fabm_v10.yaml, tools/make_v10.py). Chl:C and alpha fixed as in v9. Catalogue parameters_v6.csv
+# (Z4_CRi_P2 on its encounter range 1e-6-1.2e-4). Warm start from cal7b with Um rescaled to the new T curves:
+# --init-from results/calibrate_v9_cal7b.results.db --init-frac 0.8
+# --init-scale P11_Um=0.88 P12_Um=0.98 P41_Um=0.85 M1_Um=0.80 P5_Um=0.85 P2_Um=0.93
+# Local test (cal7b best, rescaled, 1-yr spin-up): weighted lnl 565 (cal7b best on v9: 1043).
 Z3_CRi_P5
 Z4_CRi_P41
 Z4_Topt
