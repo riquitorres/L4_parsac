@@ -14,7 +14,8 @@ and co-varies with SYN (log r 0.55, monthly anomalies 0.58). Western Channel pic
   ChlCo 0.007 -> 0.008
   alpha unchanged (already the picophytoplankton value, Tilstone et al. 2018); size: cri_traits.yaml P5 ESD
   [1.4, 2.1] -> [1.2, 2.5] um (SYN 1.72, PEUK 1.83; encounter CRi changes < 5 %, so parameters_v7.csv priors stay).
-restart_v12.ncr = restart_v11.ncr.
+restart_v12.ncr = restart_v11.ncr (L4); setups/E1/restart_v12.ncr = the newest E1 restart of v9-v11 (no new state
+variables since v9; without it E1 would cold-start from restart_init.ncr).
 Prints the P5_Um factor for a warm start from a v9 calibration (cal7b) that keeps the mean L4 temperature
 limitation (10 m, 2011-2018); the other groups keep the v10 factors.
 Usage: python tools/make_v12.py"""
@@ -31,6 +32,12 @@ with open(L4 / "fabm_v12.yaml", "w") as f:
     f.write("# v12 (tools/make_v12.py): v11 with P5 = picophytoplankton (Tlow 4, ChlCm 0.05, ChlCo 0.008)\n")
     yaml.safe_dump(y, f, sort_keys=False)
 shutil.copy2(L4 / "restart_v11.ncr", L4 / "restart_v12.ncr")
+E1 = ROOT / "setups/E1"
+src = next((E1 / f"restart_{v}.ncr" for v in ("v11", "v10", "v9") if (E1 / f"restart_{v}.ncr").is_file()), None)
+if src:
+    shutil.copy2(src, E1 / "restart_v12.ncr"); print(f"setups/E1/restart_v12.ncr = {src.name}")
+else:
+    print("WARNING: no E1 restart for v9-v11; E1 would cold-start (parsac/spinup.py --stations E1 --save)")
 
 sys.path.insert(0, str(ROOT / "tools/thermal"))
 with contextlib.redirect_stdout(io.StringIO()):
