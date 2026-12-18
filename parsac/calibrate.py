@@ -161,6 +161,7 @@ class Optimization(parsac.optimize.Optimization):
     init_new_sd = None     # with init_from: parameters new to the earlier run start near their prior mean in the carried
                            # members (normal, this fraction of the prior sd); None = prior sample as before
     prior_center = {}      # free name -> (mean, sd) in the transformed space
+    init_scale = {}        # catalogue name -> factor applied to the carried values (--init-scale)
     db_path = None         # results database (for the members of the initial population evaluated in earlier jobs)
     paused = False         # set when run_async pauses (the pool is then stopped without waiting)
     margin = float(os.environ.get("PARSAC_CHUNK_MARGIN", 300))   # seconds kept free at the end of a chunk (pause, shutdown, resubmission)
@@ -216,6 +217,14 @@ class Optimization(parsac.optimize.Optimization):
             for i in new:
                 mu, sd = self.prior_center[names[i]]
                 pop[:len(order), i] = mu + self.init_new_sd * sd * rng.standard_normal(len(order))
+        # carried values rescaled by a factor (e.g. Um after a change of the temperature curve, v10): log10 parameters
+        # are shifted by log10(factor), linear ones multiplied
+        for nm, fac in self.init_scale.items():
+            for i, free in enumerate(names):
+                if free in (nm, f"log10_{nm}"):
+                    pop[:len(order), i] = pop[:len(order), i] + np.log10(fac) if free.startswith("log10_") \
+                        else pop[:len(order), i] * fac
+                    print(f"init-scale: {nm} x {fac:g} in the {len(order)} carried members")
         # ranges may have changed since the earlier run (e.g. CRi from the encounter model): clip to the new bounds
         lo, hi = self.get_parameter_bounds(transform=True)
         nclip = int(((pop < lo) | (pop > hi)).sum(axis=0).astype(bool).sum())
@@ -424,6 +433,9 @@ if __name__ == "__main__":
     a.add_argument("--init-new-sd", type=float, default=None, metavar="S",
                    help="with --init-from: parameters the earlier run did not have start, in the carried members, at "
                         "their prior mean + S x prior sd x N(0,1) (S = 0: exactly the mean) instead of a prior draw")
+    a.add_argument("--init-scale", nargs="*", default=[], metavar="NAME=FACTOR",
+                   help="with --init-from: multiply the carried values of these parameters (e.g. P11_Um=0.70 after the "
+                        "v10 temperature curves; tools/make_v10.py prints the factors)")
     p = a.parse_args()
 
     class_weights = T.parse_weights(p.weights)
@@ -443,7 +455,8 @@ if __name__ == "__main__":
                                           + ("_test" if p.test else "") + ".results.db"))
     install_crash_exit(db.with_suffix("").with_suffix(".failed"))
     cfg = dict(variant=p.variant, catalogue=p.catalogue, params=sorted(params), targets=p.targets, cdom=p.cdom, cdom_proxy=p.cdom_proxy,
-               clim_srp=p.clim_srp, spinup=p.spinup, popfactor=p.popfactor, weights=class_weights)
+               clim_srp=p.clim_srp, spinup=p.spinup, popfactor=p.popfactor, weights=class_weights,
+               stations=p.stations.replace("+", ",").split(","))
     if p.test and db.is_file():
         db.unlink()      # a test database is throw-away; parsac refuses one whose targets/parameters changed
     ckpt = db.with_suffix("").with_suffix(".de.npz")
@@ -455,7 +468,8 @@ if __name__ == "__main__":
     old_cfg = db.with_suffix("").with_suffix(".config.json")
     if p.chunk is not None and ckpt.is_file() and old_cfg.is_file():
         prev = json.loads(old_cfg.read_text())
-        diff = [k for k in cfg if k not in ("target_weights", "de") and prev.get(k) != json.loads(json.dumps(cfg[k]))]
+        diff = [k for k in cfg if k not in ("target_weights", "de") and prev.get(k) != json.loads(json.dumps(cfg[k]))
+                and not (k == "stations" and k not in prev and cfg[k] == ["L4"])]
         if diff:
             raise SystemExit(f"resuming {ckpt}, but the settings differ from the saved run ({', '.join(diff)}): "
                              "use the same settings, or --fresh to start again")
@@ -465,7 +479,7 @@ if __name__ == "__main__":
             d = dict(np.load(ckpt, allow_pickle=False)); d["done"] = np.array(False)
             np.savez(ckpt, **d)      # same keys; de_resume continues from generation igen
             print(f"reopened {ckpt}: generation {st['igen']} -> up to {p.maxgen}")
-    cfg["de"] = dict(strategy=p.strategy, F=p.F, init_from=p.init_from, init_frac=p.init_frac, init_new_sd=p.init_new_sd)
+    cfg["de"] = dict(strategy=p.strategy, F=p.F, init_from=p.init_from, init_frac=p.init_frac, init_new_sd=p.init_new_sd, init_scale=p.init_scale)
     db.with_suffix("").with_suffix(".config.json").write_text(json.dumps(cfg, indent=1))
     experiment = Optimization(max_workers=p.workers, db_file=str(db))
     experiment.db_path = db
@@ -479,6 +493,7 @@ if __name__ == "__main__":
         experiment.init_from = (sst["population"], sst["fitness"], snames)
         experiment.init_frac = p.init_frac
         experiment.init_new_sd = p.init_new_sd
+        experiment.init_scale = {k: float(v) for k, v in (x.split("=") for x in p.init_scale)}
         for par in params.values():
             free, dist, *_ = prior(par)
             experiment.prior_center[free] = (float(dist.kwds.get("loc", dist.args[2] if len(dist.args) > 2 else 0)),

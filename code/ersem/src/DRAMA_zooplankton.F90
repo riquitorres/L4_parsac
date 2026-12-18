@@ -1200,7 +1200,12 @@ contains
             ! not sure if we need onedayX or 24*60*60
                ! to convert espsilon to the turbulent velocity we use the approximation from Rothschild and Osborn 1988
                ! using rXSA as the reactive scale of the organism
-               w2 = 2.41_rk*1.5_rk*(epsilon*rXSA)**(2._rk/3._rk)
+               ! rXSA is in um (see id_rXSA and its use below, where it is divided by 1E6 for the
+               ! cross-section); epsilon is in m2 s-3, so the reactive scale must be in m here too.
+               ! Without the conversion w2 is (1E6)**(2/3) = 1E4 too large, i.e. w is 100x too large.
+               ! Only reached when swCI /= 0, and note that swCI defaults to 1: an instance that omits
+               ! swCI from its yaml enters this branch silently. 2026-12-17.
+               w2 = 2.41_rk*1.5_rk*(epsilon*rXSA/1E6_rk)**(2._rk/3._rk)
                
                !cell-specific self encounter rate (prey predator-1 d-1 ??)
                Enc_self = onedayX*PI*(rXSA/1E6_rk+rXSA/1E6_rk)**2_rk*nos_Zoo*  &
