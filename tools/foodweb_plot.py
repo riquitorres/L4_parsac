@@ -8,7 +8,9 @@ model capture rate CRi compares with the encounter model (tools/cri_prior.py, se
         within the encounter 5-95 % range | above the 95 % but below the ceiling | above the ceiling (every encounter
         captured) | outside the size window (encounter median 0)
 Panels: one per fabm.yaml given (e.g. cal7b best and the cal8 v11 start).
-Usage: python tools/foodweb_plot.py --yaml A.yaml:"cal7b best (v9)" B.yaml:"cal8 start (v11)" --out results/figures/foodweb.png
+Usage: python tools/foodweb_plot.py --yaml A.yaml:"cal7b best (v9)" B.yaml:"cal8 best (v12)" --out results/figures/foodweb.png
+  e.g. A = results/monitor_v9_cal7b/runs/best/v9/L4/fabm.yaml, B = results/monitor_v12_cal8/runs/best/v12/L4/fabm.yaml
+  (any fabm.yaml; the label after ":" is the panel title)
 """
 import argparse, sys
 from pathlib import Path
@@ -27,7 +29,7 @@ with contextlib.redirect_stdout(io.StringIO()):
 TRAITS = ROOT / "setups/L4/groups/cri_traits.yaml"
 LAYER = {"B1": 0.0, "P5": 0.0, "P2": 0.0, "P11": 0.0, "P12": 0.0, "P41": 0.0, "M1": 0.55,
          "Z1": 1.0, "Z3": 2.0, "Z2": 2.35, "Z4": 3.2}
-LABEL = {"B1": "B1 bacteria", "P5": "P5 Synechococcus", "P2": "P2 nanoflagellates\n(+ cryptophytes)",
+LABEL = {"B1": "B1 bacteria", "P5": "P5 picophyto-\nplankton", "P2": "P2 nanoflagellates\n(+ cryptophytes)",
          "P11": "P11 cold diatoms", "P12": "P12 warm diatoms", "P41": "P41 dinoflagellates", "M1": "M1 Karenia",
          "Z1": "Z1 HNAN", "Z2": "Z2 het. dinoflagellates", "Z3": "Z3 ciliates", "Z4": "Z4 copepods"}
 FILL = {"B1": "#9aa5b1", "P5": "#2a9d5c", "P2": "#58b368", "P11": "#8ab17d", "P12": "#5c946e", "P41": "#e9c46a",
